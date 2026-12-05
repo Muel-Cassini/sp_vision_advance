@@ -1,0 +1,13 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -36,6 +36,9 @@ add_library(auto_aim OBJECT
+     # target_transactions.cpp
+     # [predictive ROI / M02] 时间映射（帧/IMU 对齐与资格判定）。
+     core/time_alignment.cpp
++    # [predictive ROI / M03] 一次裁剪与坐标恢复、后端输入/能力校验。
++    roi/transform.cpp
++    roi/network.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

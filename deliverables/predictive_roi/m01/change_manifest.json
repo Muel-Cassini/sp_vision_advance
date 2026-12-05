@@ -1,0 +1,190 @@
+{
+  "module": "M01",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：纯运动 + 快照 + 验证器 + 事务校验",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/core/estimate.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "daeefb1deacd00827fab8d0a0ceba37138ecfa33f340428b9afab8f1aea2afec"
+    },
+    {
+      "path": "tasks/auto_aim/core/transaction.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "25046edd7049e8b7d6a9836a03d458f30334c501f115fa596a3912168d29086d"
+    },
+    {
+      "path": "tasks/auto_aim/target_transactions.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "27e7e1737f3a7249e23e7bbf9616a1afaa9cdfb2bf426b675af461e9422f3f44"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/CMakeLists.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "8bca579f9e7c72ab8d097e6702111d2f7813a1472a3e80c2f24b4162a4a472eb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_propagation.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "5820330eea6679be85da8677246c30a573906a8d397d3ceb637ed42eca053dbb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_model_enumeration.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "0f384c73172c1cbf650c9849470ad7f63a91410c6bf9b6922145ebc69fea4e8f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_snapshot.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "036f8987e17ba8dcba4dd6f043e2e5cf3ee9de0dc40ed04f80491c39c94ecbb9"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_transaction.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "e3579940af950f53b82497fee22ca280985088fd5fb7a9c4d45c996370cc3418"
+    },
+    {
+      "path": "deliverables/predictive_roi/m01/patches/interface.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "abb7399c41ea0290338db4c603c9bef447576aad7e7cb3eb5a82fcd5997a6187"
+    },
+    {
+      "path": "deliverables/predictive_roi/m01/patches/build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "5754710a78bb1c393cf8020a5744f017d2ee93738cf14d159266562751282733"
+    },
+    {
+      "path": "deliverables/predictive_roi/m01/HANDOFF.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "5e2906c99287608d88d38c74190bb32171af16a3e73090c3525dc6598a0ade21"
+    },
+    {
+      "path": "tasks/auto_aim/target.cpp",
+      "kind": "modified",
+      "before_sha256": "bda1ca30d70250bbf51b710f4d5583cf7bc641ef075454c705e1be62f6922eba",
+      "after_sha256": "e76b5077b538182c3f9112a39b883c7c509aa0c421fa4211673d5cc5409bee74",
+      "patch": "模块源码补丁（见 HANDOFF）"
+    },
+    {
+      "path": "tasks/auto_aim/target.hpp",
+      "kind": "modified",
+      "before_sha256": "ae21c6a5375f66a36945c1542a08d15407817db5d0149a4d332f94bc4509eed9",
+      "after_sha256": "f2c7165b0f21bef1539d1416e36e168646a5184027002b0dec98fc40f354fd13",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "tasks/auto_aim/core/estimate.hpp",
+      "kind": "modified",
+      "before_sha256": "883cf10f2c07c8ba4c6c57bee5bd4a798472b24e00e9ef414e36aea6cfca624d",
+      "after_sha256": "bfc86ffc8f79f81922d258966298858269affb0370b02ad3a968ee7ce82e68a7",
+      "patch": "patches/interface.patch"
+    }
+  ],
+  "tests": [
+    {
+      "id": "m01_propagation",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g0_shared_propagation_equivalence"
+      ]
+    },
+    {
+      "id": "m01_model_enumeration",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g0_model_candidate_bounds"
+      ]
+    },
+    {
+      "id": "m01_snapshot",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g0_initialization_snapshot_value"
+      ]
+    },
+    {
+      "id": "m01_transaction",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g2_duplicate_commit_rejected",
+        "g2_stale_transaction_rejected"
+      ],
+      "partial": [
+        "g2_atomic_commit_single_prediction：仅初始化/重置互斥，测量事务待 M05"
+      ]
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m01 --output-on-failure",
+  "asan_ubsan": {
+    "exit_code": 0,
+    "status": "passed",
+    "tests": "4/4"
+  },
+  "not_implemented": [
+    "target_transactions.cpp 已写完整实现但不参与编译：依赖 M05 的 observation::apply_accepted_observations（无定义），禁止桩替代",
+    "Target::update（U 原路径）未改",
+    "Tracker::track 未改（不属 M01 权限）",
+    "corrected 路径的装甲切换计数未维护（依赖 M05 关联结果）"
+  ],
+  "blocked_on": [
+    "M05：apply_accepted_observations 真实实现 -> 完成测量事务联调与 g2_atomic_commit_single_prediction"
+  ],
+  "interface_patch_reason": "私有提交方法需要测试接缝；仅新增 friend struct TargetTransactionProbe，不改变任何成员可见性",
+  "known_defects_fixed_during_work": [
+    "commit_initial_estimate/commit_associated_frame 对空 ekf_.x/ekf_.P 做 11 维下标写入导致段错误；改为先建 11 维再整体赋值"
+  ]
+}

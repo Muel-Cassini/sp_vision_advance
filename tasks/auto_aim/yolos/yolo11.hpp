@@ -20,10 +20,16 @@ public:
 
   std::list<Armor> detect(const cv::Mat & bgr_img, int frame_count) override;
 
+  // [预测 ROI 框架] 同步 v11 路径仅声明，保留其独有输出解释与关键点排序。
+  roi::DetectionFrame detect_frame(
+    const cv::Mat & original_image, const roi::FrameContext & frame,
+    const roi::DetectionPlan & plan, observation::CornerRefinementPolicy refinement);
+
   std::list<Armor> postprocess(
     double scale, cv::Mat & output, const cv::Mat & bgr_img, int frame_count) override;
 
 private:
+  friend class YOLO;
   std::string device_, model_path_;
   std::string save_path_, debug_path_;
   bool debug_, use_roi_;
@@ -48,6 +54,12 @@ private:
   cv::Point2f get_center_norm(const cv::Mat & bgr_img, const cv::Point2f & center) const;
 
   std::list<Armor> parse(double scale, cv::Mat & output, const cv::Mat & bgr_img, int frame_count);
+
+  roi::NetworkDetections infer_and_decode_frame(const roi::PreparedNetworkInput & input);
+  // 继续核对当前模型点序；没有灯条修正能力时不能静默接受 legacy_lightbar。
+  std::list<Armor> finish_frame_armors(
+    const roi::ImageDetections & detections, const cv::Mat & original_image,
+    observation::CornerRefinementPolicy refinement);
 
   void save(const Armor & armor) const;
   void draw_detections(const cv::Mat & img, const std::list<Armor> & armors, int frame_count) const;

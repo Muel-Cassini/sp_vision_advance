@@ -1,0 +1,1122 @@
+--- /dev/null
++++ b/tasks/auto_aim/observation/association.cpp
+@@ -0,0 +1,680 @@
++#include "association.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <limits>
++#include <map>
++#include <set>
++
++#include "tasks/auto_aim/armor.hpp"
++#include "tools/math_tools.hpp"
++
++namespace auto_aim::observation
++{
++namespace
++{
++constexpr double kPi = 3.14159265358979323846;
++
++bool finite(double v) { return std::isfinite(v); }
++
++// ---- 纯 h/H 方程（D-1）----
++//
++// 与 Target::h_armor_xyz / Target::h_jacobian 同一数学定义，但不接收 Target*，
++// 只接收状态向量与标量参数。这样正式更新、整帧关联、ROI 预测可共用一份实现，
++// 不会出现"关联用一套、更新用另一套"的漂移。
++Eigen::Vector3d armor_xyz(
++  const core::StateVector & x, std::size_t id, std::size_t armor_count)
++{
++  const double yaw = x[static_cast<std::size_t>(core::StateComponent::yaw)];
++  const double r0 = x[static_cast<std::size_t>(core::StateComponent::radius)];
++  const double rl = x[static_cast<std::size_t>(core::StateComponent::radius_difference)];
++  const double z0 = x[static_cast<std::size_t>(core::StateComponent::center_z)];
++  const double zh = x[static_cast<std::size_t>(core::StateComponent::height_difference)];
++
++  const double angle = tools::limit_rad(
++    yaw + static_cast<double>(id) * 2.0 * kPi / static_cast<double>(armor_count));
++  // 4 块模型的 1/3 号装甲使用长短轴（与 Target 实现一致）。
++  const bool use_long_short = (armor_count == 4) && (id == 1 || id == 3);
++  const double r = use_long_short ? r0 + rl : r0;
++  const double z = use_long_short ? z0 + zh : z0;
++
++  return {
++    x[static_cast<std::size_t>(core::StateComponent::center_x)] - r * std::cos(angle),
++    x[static_cast<std::size_t>(core::StateComponent::center_y)] - r * std::sin(angle), z};
++}
++
++// 测量 h(x, id) = (yaw, pitch, distance, armor_yaw)。
++Measurement4 observe(
++  const core::StateVector & x, std::size_t id, std::size_t armor_count)
++{
++  const Eigen::Vector3d xyz = armor_xyz(x, id, armor_count);
++  const Eigen::Vector3d ypd = tools::xyz2ypd(xyz);
++  const double yaw = x[static_cast<std::size_t>(core::StateComponent::yaw)];
++  const double armor_yaw =
++    tools::limit_rad(yaw + static_cast<double>(id) * 2.0 * kPi / static_cast<double>(armor_count));
++  return {ypd[0], ypd[1], ypd[2], armor_yaw};
++}
++
++MeasurementJacobian jacobian(
++  const core::StateVector & x, std::size_t id, std::size_t armor_count)
++{
++  const double yaw = x[static_cast<std::size_t>(core::StateComponent::yaw)];
++  const double r0 = x[static_cast<std::size_t>(core::StateComponent::radius)];
++  const double rl = x[static_cast<std::size_t>(core::StateComponent::radius_difference)];
++
++  const double angle = tools::limit_rad(
++    yaw + static_cast<double>(id) * 2.0 * kPi / static_cast<double>(armor_count));
++  const bool use_long_short = (armor_count == 4) && (id == 1 || id == 3);
++  const double r = use_long_short ? r0 + rl : r0;
++
++  const double dx_da = r * std::sin(angle);
++  const double dy_da = -r * std::cos(angle);
++  const double dx_dr = -std::cos(angle);
++  const double dy_dr = -std::sin(angle);
++  const double dx_dl = use_long_short ? -std::cos(angle) : 0.0;
++  const double dy_dl = use_long_short ? -std::sin(angle) : 0.0;
++  const double dz_dh = use_long_short ? 1.0 : 0.0;
++
++  // H_armor_xyza：状态 → 装甲位置的 3x11 雅可比（只用到 xyz 三行）。
++  Eigen::MatrixXd H_xyza(4, static_cast<int>(core::state_dimension));
++  H_xyza.setZero();
++  H_xyza(0, static_cast<int>(core::StateComponent::center_x)) = 1;
++  H_xyza(0, static_cast<int>(core::StateComponent::yaw)) = dx_da;
++  H_xyza(0, static_cast<int>(core::StateComponent::radius)) = dx_dr;
++  H_xyza(0, static_cast<int>(core::StateComponent::radius_difference)) = dx_dl;
++  H_xyza(1, static_cast<int>(core::StateComponent::center_y)) = 1;
++  H_xyza(1, static_cast<int>(core::StateComponent::yaw)) = dy_da;
++  H_xyza(1, static_cast<int>(core::StateComponent::radius)) = dy_dr;
++  H_xyza(1, static_cast<int>(core::StateComponent::radius_difference)) = dy_dl;
++  H_xyza(2, static_cast<int>(core::StateComponent::center_z)) = 1;
++  H_xyza(2, static_cast<int>(core::StateComponent::height_difference)) = dz_dh;
++  H_xyza(3, static_cast<int>(core::StateComponent::yaw)) = 1;
++
++  const Eigen::Vector3d xyz = armor_xyz(x, id, armor_count);
++  const Eigen::MatrixXd H_ypd = tools::xyz2ypd_jacobian(xyz);
++
++  Eigen::MatrixXd H_ypda(4, 4);
++  H_ypda.setZero();
++  for (int i = 0; i < 3; ++i) {
++    for (int j = 0; j < 3; ++j) H_ypda(i, j) = H_ypd(i, j);
++  }
++  H_ypda(3, 3) = 1;
++
++  const Eigen::MatrixXd H = H_ypda * H_xyza;
++
++  MeasurementJacobian out{};
++  for (std::size_t r = 0; r < 4; ++r)
++    for (std::size_t c = 0; c < core::state_dimension; ++c) out[r][c] = H(static_cast<int>(r), static_cast<int>(c));
++  return out;
++}
++
++// 角度分量环绕；其余分量直接相减。
++Measurement4 angle_wrapped_difference(const Measurement4 & a, const Measurement4 & b)
++{
++  Measurement4 d{};
++  for (std::size_t i = 0; i < 4; ++i) d[i] = a[i] - b[i];
++  d[0] = tools::limit_rad(d[0]);
++  d[1] = tools::limit_rad(d[1]);
++  d[3] = tools::limit_rad(d[3]);
++  return d;
++}
++
++// 4 维测量的旧几何 R：与 Target::update_ypda 完全同式。
++Covariance4 legacy_measurement_R(const PoseHypothesis & pose)
++{
++  const double armor_yaw = pose.measurement[3];
++  const double center_yaw = std::atan2(pose.translation_camera_m[1], pose.translation_camera_m[0]);
++  const double delta_angle = tools::limit_rad(armor_yaw - center_yaw);
++
++  Covariance4 R{};
++  R[0][0] = 4e-3;
++  R[1][1] = 4e-3;
++  R[2][2] = std::log(std::abs(delta_angle) + 1) + 1;
++  R[3][3] = std::log(std::abs(pose.measurement[2]) + 1) / 200 + 9e-2;
++  return R;
++}
++
++// 4 维上分位阈值。维数固定为 4 时 95% ≈ 9.487729。
++double chi2_upper_threshold(double probability, std::size_t dimension)
++{
++  if (dimension != 4) return std::numeric_limits<double>::quiet_NaN();
++  // 只实现本阶段实际使用的 4 维；其余维数明确返回 NaN 由调用方拒绝，
++  // 而不是用错误的近似值静默放行。
++  if (probability == 0.95) return 9.487729;
++  if (probability == 0.99) return 13.276704;
++  if (probability == 0.90) return 7.779440;
++  return std::numeric_limits<double>::quiet_NaN();
++}
++
++// 3x3 / 4x4 对称正定求逆（Cholesky），避免显式 general inverse。
++bool spd_inverse4(const Covariance4 & in, Covariance4 & out)
++{
++  Eigen::Matrix4d m;
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) m(i, j) = in[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)];
++
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) {
++      if (!finite(m(i, j))) return false;
++    }
++
++  Eigen::LLT<Eigen::Matrix4d> llt(m);
++  if (llt.info() != Eigen::Success) return false;
++
++  const Eigen::Matrix4d inv = llt.solve(Eigen::Matrix4d::Identity());
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) out[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)] = inv(i, j);
++  return true;
++}
++
++}  // namespace
++
++ObservationBuildResult build_observation_batch(
++  const std::list<Armor> & filtered_armors, const ImageDetections & evidence,
++  const core::FrameContext & frame)
++{
++  ObservationBuildResult result;
++
++  // 1. 证据必须属于本帧。跨帧证据一律不可用，不做"尽力而为"拼接。
++  if (
++    evidence.key.stream_epoch != frame.key.stream_epoch ||
++    evidence.key.frame_id != frame.key.frame_id) {
++    result.rejected.push_back({0, Rejection::frame_mismatch});
++    return result;
++  }
++
++  // 2. 按 observation_id 建立证据索引。ID 是唯一身份；
++  //    列表位置和同号码都不能当身份（同一辆车可能同时出现两块装甲）。
++  std::map<ObservationId, const ImageDetection *> by_id;
++  for (const auto & detection : evidence.detections) {
++    if (detection.id == 0) continue;  // 未分配 ID 的检测不能参与关联
++    if (!by_id.emplace(detection.id, &detection).second) {
++      // 重复 ID：无法确定该连接哪一个，整批拒绝比猜一个更安全。
++      result.rejected.push_back({detection.id, Rejection::duplicate_id});
++    }
++  }
++
++  ObservationBatch batch;
++  batch.frame = frame;
++  batch.definition = evidence.definition;
++
++  std::set<ObservationId> used;
++
++  for (const auto & armor : filtered_armors) {
++    if (!armor.observation_id.has_value()) {
++      // 原路径可能没有 ID；corrected 路径要求 ID，缺 ID 不能关联。
++      result.rejected.push_back({0, Rejection::unmatched});
++      continue;
++    }
++    const ObservationId id = *armor.observation_id;
++
++    const auto it = by_id.find(id);
++    if (it == by_id.end()) {
++      result.rejected.push_back({id, Rejection::unmatched});
++      continue;
++    }
++    const ImageDetection & source = *it->second;
++
++    // 3. 同一观测不能被两条最终装甲重复消费。
++    if (!used.insert(id).second) {
++      result.rejected.push_back({id, Rejection::duplicate_id});
++      continue;
++    }
++
++    ImageDetection observation = source;
++
++    // 4. 最终角点来自 Decider 过滤后的 Armor，而不是证据里的原始点：
++    //    角点修正若发生在 Armor 上，必须用最终几何。
++    if (armor.points.size() == 4) {
++      for (std::size_t i = 0; i < 4; ++i) {
++        observation.geometry.corners[i] = core::PixelPoint{
++          static_cast<double>(armor.points[i].x), static_cast<double>(armor.points[i].y)};
++      }
++      const double cx = (armor.points[0].x + armor.points[1].x + armor.points[2].x +
++                         armor.points[3].x) / 4.0;
++      const double cy = (armor.points[0].y + armor.points[1].y + armor.points[2].y +
++                         armor.points[3].y) / 4.0;
++      observation.geometry.center = core::PixelPoint{cx, cy};
++      observation.geometry.box = core::PixelBox{
++        static_cast<double>(armor.box.x), static_cast<double>(armor.box.y),
++        static_cast<double>(armor.box.width), static_cast<double>(armor.box.height)};
++      if (frame.original_size.width > 0 && frame.original_size.height > 0) {
++        observation.center_normalized = core::PixelPoint{
++          cx / frame.original_size.width, cy / frame.original_size.height};
++      }
++    } else {
++      // 点数不是 4：无法与四点物点对应，拒绝而不是补齐。
++      result.rejected.push_back({id, Rejection::invalid_geometry});
++      continue;
++    }
++
++    // 5. 几何合法性：有限、非退化（四点不能共线）。
++    bool finite_ok = true;
++    for (const auto & c : observation.geometry.corners) {
++      if (!finite(c.x) || !finite(c.y)) {
++        finite_ok = false;
++        break;
++      }
++    }
++    if (!finite_ok) {
++      result.rejected.push_back({id, Rejection::invalid_geometry});
++      continue;
++    }
++
++    const auto & c = observation.geometry.corners;
++    const double area =
++      0.5 * std::abs(
++              (c[1].x - c[0].x) * (c[2].y - c[0].y) - (c[2].x - c[0].x) * (c[1].y - c[0].y)) +
++      0.5 * std::abs(
++              (c[2].x - c[0].x) * (c[3].y - c[0].y) - (c[3].x - c[0].x) * (c[2].y - c[0].y));
++    if (!(area > 1.0)) {  // 面积小于 1 平方像素视为退化
++      result.rejected.push_back({id, Rejection::invalid_geometry});
++      continue;
++    }
++
++    // 6. 类别证据：retain_class_evidence 关闭时不保留，但也不伪造。
++    if (!source.classes.mapping_key.empty() && !evidence.definition.weights_key.empty()) {
++      observation.classes.mapping_key = source.classes.mapping_key;
++    }
++
++    batch.observations.push_back(std::move(observation));
++  }
++
++  // 7. 空观测是合法结果（本帧没有可关联的目标），不是错误。
++  result.batch = std::move(batch);
++  return result;
++}
++
++std::optional<InnovationStatistics> evaluate_prior_innovation(
++  const Measurement4 & residual, const MeasurementJacobian & H,
++  const core::StateCovariance & prior_P, const Covariance4 & R,
++  const AssociationConfig & config)
++{
++  // 1. 配置必须显式给出上分位概率；没有就不做 NIS，而不是用默认阈值放行。
++  if (!config.nis_upper_probability.has_value()) return std::nullopt;
++  const double probability = *config.nis_upper_probability;
++  if (!finite(probability) || probability <= 0 || probability >= 1) return std::nullopt;
++
++  const double threshold = chi2_upper_threshold(probability, 4);
++  if (!finite(threshold)) return std::nullopt;
++
++  // 2. S = H P H^T + R
++  Eigen::Matrix<double, 4, core::state_dimension> He;
++  for (std::size_t r = 0; r < 4; ++r)
++    for (std::size_t c = 0; c < core::state_dimension; ++c) He(static_cast<int>(r), static_cast<int>(c)) = H[r][c];
++
++  Eigen::Matrix<double, core::state_dimension, core::state_dimension> Pe;
++  for (std::size_t i = 0; i < core::state_dimension; ++i)
++    for (std::size_t j = 0; j < core::state_dimension; ++j) Pe(static_cast<int>(i), static_cast<int>(j)) = prior_P[i][j];
++
++  Eigen::Matrix4d Re;
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) Re(i, j) = R[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)];
++
++  const Eigen::Matrix4d S = He * Pe * He.transpose() + Re;
++
++  Covariance4 Sc{};
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) Sc[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)] = S(i, j);
++
++  // 3. 分解求解 S^-1，不显式求逆。
++  Covariance4 Sinv{};
++  if (!spd_inverse4(Sc, Sinv)) return std::nullopt;
++
++  Eigen::Vector4d r;
++  for (std::size_t i = 0; i < 4; ++i) r[static_cast<int>(i)] = residual[i];
++  if (!r.allFinite()) return std::nullopt;
++
++  Eigen::Matrix4d Sinv_e;
++  for (int i = 0; i < 4; ++i)
++    for (int j = 0; j < 4; ++j) Sinv_e(i, j) = Sinv[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)];
++
++  const double nis = r.transpose() * Sinv_e * r;
++  if (!finite(nis) || nis < 0) return std::nullopt;
++
++  InnovationStatistics stats;
++  stats.prior_residual = residual;
++  stats.prior_S = Sc;
++  stats.dimension = 4;
++  stats.nis = nis;
++  stats.upper_threshold = threshold;
++  stats.accepted = nis <= threshold;
++  return stats;
++}
++
++
++AcceptedObservationBatch associate_frame(
++  const core::EstimateSnapshot & prior, const ObservationBatch & observations,
++  const PoseSolveResult & poses, const AssociationConfig & config)
++{
++  AcceptedObservationBatch accepted;
++  accepted.key = observations.frame.key;
++  accepted.image_time = observations.frame.timing.image_time;
++  accepted.prior_state_time = prior.state_time;
++  accepted.target_generation = prior.target_generation;
++  accepted.geometry_catalog_revision = prior.model.geometry_catalog_revision;
++
++  const std::size_t armor_count = prior.model.armor_count;
++  if (armor_count != 2 && armor_count != 3 && armor_count != 4) {
++    // 模型未确认时不关联；不猜装甲数。
++    for (const auto & o : observations.observations) {
++      accepted.rejected.push_back({o.id, Rejection::unmatched});
++    }
++    return accepted;
++  }
++
++  // 1. 同一 prior 上的候选：按观测分组，同观测的多解是备选解释。
++  struct Candidate
++  {
++    ObservationId observation_id = 0;
++    std::size_t model_index = 0;
++    std::size_t hypothesis_index = 0;
++    const PoseHypothesis * pose = nullptr;
++  };
++
++  std::map<ObservationId, std::vector<Candidate>> by_observation;
++  std::map<ObservationId, const ImageDetection *> observation_by_id;
++  for (const auto & o : observations.observations) observation_by_id[o.id] = &o;
++
++  for (const auto & hypothesis : poses.hypotheses) {
++    const auto obs_it = observation_by_id.find(hypothesis.observation_id);
++    if (obs_it == observation_by_id.end()) {
++      accepted.rejected.push_back({hypothesis.observation_id, Rejection::unmatched});
++      continue;
++    }
++
++    // 2. 每个候选对**所有**模型索引评估创新，选最小 NIS 的模型。
++    //    不先用 prior 强拉再当独立观测：这里只是在同一 prior 上比较解释优劣。
++    const auto & measurement = hypothesis.measurement;
++    if (!finite(measurement[0]) || !finite(measurement[1]) || !finite(measurement[2]) ||
++        !finite(measurement[3])) {
++      continue;
++    }
++
++    for (std::size_t id = 0; id < armor_count; ++id) {
++      const Measurement4 predicted = observe(prior.mean.values, id, armor_count);
++      const Measurement4 residual = angle_wrapped_difference(measurement, predicted);
++      const MeasurementJacobian H = jacobian(prior.mean.values, id, armor_count);
++      const Covariance4 R = legacy_measurement_R(hypothesis);
++
++      const auto stats = evaluate_prior_innovation(residual, H, prior.covariance, R, config);
++      if (!stats.has_value()) continue;
++
++      Candidate candidate;
++      candidate.observation_id = hypothesis.observation_id;
++      candidate.model_index = id;
++      candidate.hypothesis_index = hypothesis.hypothesis_id;
++      candidate.pose = &hypothesis;
++      by_observation[hypothesis.observation_id].push_back(candidate);
++    }
++  }
++
++  // 3. 整帧一对一：每条观测最多一个匹配，每个模型索引最多被一条观测占用。
++  struct Option
++  {
++    ObservationId observation_id = 0;
++    std::size_t model_index = 0;
++    std::size_t hypothesis_index = 0;
++    const PoseHypothesis * pose = nullptr;
++    InnovationStatistics innovation;
++    double score = 0;
++  };
++
++  std::vector<Option> options;
++  for (const auto & entry : by_observation) {
++    for (const auto & candidate : entry.second) {
++      const Measurement4 predicted =
++        observe(prior.mean.values, candidate.model_index, armor_count);
++      const Measurement4 residual =
++        angle_wrapped_difference(candidate.pose->measurement, predicted);
++      const MeasurementJacobian H =
++        jacobian(prior.mean.values, candidate.model_index, armor_count);
++      const Covariance4 R = legacy_measurement_R(*candidate.pose);
++
++      const auto stats = evaluate_prior_innovation(residual, H, prior.covariance, R, config);
++      if (!stats.has_value() || !stats->accepted) continue;
++
++      Option option;
++      option.observation_id = candidate.observation_id;
++      option.model_index = candidate.model_index;
++      option.hypothesis_index = candidate.hypothesis_index;
++      option.pose = candidate.pose;
++      option.innovation = *stats;
++      option.score = stats->nis;
++      options.push_back(option);
++    }
++  }
++
++  // 按 NIS 升序贪心分配：这是同 prior 上的联合一对一，不是逐条独立接受。
++  std::sort(options.begin(), options.end(), [](const Option & a, const Option & b) {
++    return a.score < b.score;
++  });
++
++  std::set<ObservationId> used_observations;
++  std::set<std::size_t> used_models;
++  for (const auto & option : options) {
++    if (used_observations.count(option.observation_id)) continue;
++    if (used_models.count(option.model_index)) continue;
++
++    // 4. 几何/深度/重投影硬约束：不满足就不是可接受匹配。
++    bool geometry_ok = true;
++    if (config.max_reprojection_error_px.has_value() &&
++        option.pose->reprojection_error_px > *config.max_reprojection_error_px) {
++      geometry_ok = false;
++    }
++    if (config.min_camera_depth_m.has_value() &&
++        !(option.pose->minimum_corner_depth_m > *config.min_camera_depth_m)) {
++      geometry_ok = false;
++    }
++    if (!geometry_ok) {
++      accepted.rejected.push_back({option.observation_id, Rejection::reprojection_rejected});
++      continue;
++    }
++
++    // 5. 几何版本必须与 prior 兼容（由 geometry_key 携带）。
++    if (
++      !option.pose->geometry_key.empty() && !prior.model.geometry.definition_key.empty() &&
++      option.pose->geometry_key != prior.model.geometry.definition_key) {
++      accepted.rejected.push_back(
++        {option.observation_id, Rejection::geometry_definition_mismatch});
++      continue;
++    }
++
++    used_observations.insert(option.observation_id);
++    used_models.insert(option.model_index);
++
++    AcceptedMatch match;
++    match.observation_id = option.observation_id;
++    match.model_index = option.model_index;
++    match.pose = *option.pose;
++    match.pose.hypothesis_id = option.hypothesis_index;
++    match.innovation = option.innovation;
++    accepted.matches.push_back(match);
++  }
++
++  // 6. 未被接受的观测如实记录，不静默丢弃。
++  for (const auto & o : observations.observations) {
++    if (used_observations.count(o.id)) continue;
++    bool already = false;
++    for (const auto & r : accepted.rejected) {
++      if (r.observation_id == o.id) {
++        already = true;
++        break;
++      }
++    }
++    if (!already) accepted.rejected.push_back({o.id, Rejection::innovation_rejected});
++  }
++
++  return accepted;
++}
++
++CandidateUpdateResult apply_accepted_observations(
++  const core::EstimateSnapshot & predicted_prior, const AcceptedObservationBatch & accepted)
++{
++  CandidateUpdateResult result;
++
++  // 纯候选计算：不改 Target、不续期、不做第二次运动预测。
++  if (accepted.matches.empty()) {
++    result.reason = Rejection::unmatched;
++    return result;
++  }
++
++  const std::size_t armor_count = predicted_prior.model.armor_count;
++  if (armor_count != 2 && armor_count != 3 && armor_count != 4) {
++    result.reason = Rejection::geometry_unconfirmed;
++    return result;
++  }
++
++  // 代数一致性：批次必须来自同一 prior。
++  if (accepted.target_generation != predicted_prior.target_generation) {
++    result.reason = Rejection::generation_mismatch;
++    return result;
++  }
++
++  core::EstimateSnapshot posterior = predicted_prior;
++
++  std::set<ObservationId> consumed;
++
++  for (const auto & match : accepted.matches) {
++    // 同一观测只能消费一次（契约 9）。
++    if (!consumed.insert(match.observation_id).second) continue;
++
++    // 1. 当前后验（已融合前几块装甲）下的预测测量与雅可比。
++    const Measurement4 predicted = observe(posterior.mean.values, match.model_index, armor_count);
++    const Measurement4 residual = angle_wrapped_difference(match.pose.measurement, predicted);
++    const MeasurementJacobian H = jacobian(posterior.mean.values, match.model_index, armor_count);
++
++    // 2. R 与门控一致：G3 沿用原几何 R；不因"校准缺资产"暗改。
++    const Covariance4 R =
++      match.pose.calibrated_measurement_R.has_value() ? *match.pose.calibrated_measurement_R
++                                                      : legacy_measurement_R(match.pose);
++
++    Eigen::Matrix<double, 4, core::state_dimension> He;
++    for (std::size_t r = 0; r < 4; ++r)
++      for (std::size_t c = 0; c < core::state_dimension; ++c)
++        He(static_cast<int>(r), static_cast<int>(c)) = H[r][c];
++
++    Eigen::Matrix<double, core::state_dimension, core::state_dimension> Pe;
++    for (std::size_t i = 0; i < core::state_dimension; ++i)
++      for (std::size_t j = 0; j < core::state_dimension; ++j)
++        Pe(static_cast<int>(i), static_cast<int>(j)) = posterior.covariance[i][j];
++
++    Eigen::Matrix4d Re;
++    for (int i = 0; i < 4; ++i)
++      for (int j = 0; j < 4; ++j) Re(i, j) = R[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)];
++
++    const Eigen::Matrix4d S = He * Pe * He.transpose() + Re;
++
++    // 3. 分解求解 K = P H^T S^-1，不显式求逆。
++    Eigen::LLT<Eigen::Matrix4d> llt(S);
++    if (llt.info() != Eigen::Success) {
++      // 数值失败：丢弃整批候选，绝不部分写回。
++      result.reason = Rejection::update_failed;
++      return result;
++    }
++
++    const Eigen::Matrix<double, core::state_dimension, 4> PHt = Pe * He.transpose();
++    const Eigen::Matrix<double, core::state_dimension, 4> K = llt.solve(PHt.transpose()).transpose();
++
++    Eigen::Vector4d r;
++    for (std::size_t i = 0; i < 4; ++i) r[static_cast<int>(i)] = residual[i];
++
++    const Eigen::Matrix<double, core::state_dimension, 1> dx = K * r;
++
++    for (std::size_t i = 0; i < core::state_dimension; ++i) {
++      const double updated = posterior.mean.values[i] + dx[static_cast<int>(i)];
++      if (!finite(updated)) {
++        result.reason = Rejection::update_failed;
++        return result;
++      }
++      posterior.mean.values[i] = updated;
++    }
++    // yaw 必须留在 [-pi, pi)。
++    posterior.mean.values[static_cast<std::size_t>(core::StateComponent::yaw)] =
++      tools::limit_rad(posterior.mean.values[static_cast<std::size_t>(core::StateComponent::yaw)]);
++
++    // 4. P = (I - K H) P，随后强制对称化（数值误差可能破坏对称性）。
++    Eigen::Matrix<double, core::state_dimension, core::state_dimension> I =
++      Eigen::Matrix<double, core::state_dimension, core::state_dimension>::Identity();
++    const Eigen::Matrix<double, core::state_dimension, core::state_dimension> Pn =
++      (I - K * He) * Pe;
++    const Eigen::Matrix<double, core::state_dimension, core::state_dimension> Psym =
++      0.5 * (Pn + Pn.transpose());
++
++    for (std::size_t i = 0; i < core::state_dimension; ++i)
++      for (std::size_t j = 0; j < core::state_dimension; ++j) {
++        const double v = Psym(static_cast<int>(i), static_cast<int>(j));
++        if (!finite(v)) {
++          result.reason = Rejection::invalid_covariance;
++          return result;
++        }
++        posterior.covariance[i][j] = v;
++      }
++  }
++
++  // 5. 候选只携带"用了哪些观测"，不是正式计数，也不续期观测时间。
++  for (const auto & id : consumed) result.applied_observation_ids.push_back(id);
++
++  // 后验来自**本帧**的关联结果，必须携带本帧的帧键与时刻。
++  // 直接沿用 predicted_prior 的话，source_frame/state_time 仍是上一帧，
++  // 正式提交时会因帧不符被拒（frame_mismatch），看似"更新失败"。
++  posterior.source_frame = accepted.key;
++  posterior.state_time = accepted.image_time;
++  posterior.last_accepted_observation_time = accepted.image_time;
++  posterior.initialization = core::Initialization::valid;
++  result.posterior = posterior;
++  result.reason = Rejection::none;
++  return result;
++}
++
++
++std::optional<PoseHypothesis> select_initial_observation(
++  const ObservationBatch & observations, const PoseSolveResult & poses,
++  const AssociationConfig & config)
++{
++  // 首次发现：真实检测、合法 PnP、几何/类别兼容。
++  // 无 prior 不做 NIS（提示词要求 2），所以这里只看硬性的几何与数值资格。
++
++  std::map<ObservationId, const ImageDetection *> by_id;
++  for (const auto & o : observations.observations) by_id[o.id] = &o;
++
++  const PoseHypothesis * best = nullptr;
++
++  for (const auto & hypothesis : poses.hypotheses) {
++    // 1. 必须有对应检测：位姿不能脱离像素证据独立存在。
++    if (by_id.find(hypothesis.observation_id) == by_id.end()) continue;
++
++    // 2. 观测值必须有限且深度为正。
++    bool ok = true;
++    for (std::size_t i = 0; i < 4; ++i) {
++      if (!finite(hypothesis.measurement[i])) ok = false;
++    }
++    if (!finite(hypothesis.measurement[2]) || !(hypothesis.measurement[2] > 0)) ok = false;
++    if (!(hypothesis.minimum_corner_depth_m > 0)) ok = false;
++    if (!ok) continue;
++
++    // 3. 重投影/深度阈值（若配置给出）。
++    if (config.max_reprojection_error_px.has_value() &&
++        hypothesis.reprojection_error_px > *config.max_reprojection_error_px) {
++      continue;
++    }
++    if (config.min_camera_depth_m.has_value() &&
++        !(hypothesis.minimum_corner_depth_m > *config.min_camera_depth_m)) {
++      continue;
++    }
++
++    // 4. 几何必须被确认过（未知物点不能初始化）。
++    if (hypothesis.geometry_key.empty()) continue;
++
++    // 5. 多个候选时取重投影误差最小的——这是图像证据本身的优劣，
++    //    不引入任何"看起来更像目标"的业务偏好。
++    if (best == nullptr || hypothesis.reprojection_error_px < best->reprojection_error_px) {
++      best = &hypothesis;
++    }
++  }
++
++  if (best == nullptr) return std::nullopt;
++  return *best;
++}
++
++}  // namespace auto_aim::observation
+--- /dev/null
++++ b/tasks/auto_aim/observation/initialization.cpp
+@@ -0,0 +1,211 @@
++#include "initialization.hpp"
++
++#include <cmath>
++#include <set>
++
++#include "tasks/auto_aim/armor.hpp"
++#include "tools/math_tools.hpp"
++
++namespace auto_aim::observation
++{
++namespace
++{
++constexpr double kPi = 3.14159265358979323846;
++
++bool finite(double v) { return std::isfinite(v); }
++
++// 模型规则必须能唯一确定装甲数与半径约束。
++bool rule_is_usable(const InitialModelRule & rule)
++{
++  if (rule.model.armor_count != 2 && rule.model.armor_count != 3 && rule.model.armor_count != 4) {
++    return false;
++  }
++  if (rule.model.rules.kind == core::ModelKind::unknown) return false;
++  // 半径必须有依据：要么来自规则，要么必须能从观测几何推出。
++  if (rule.initial_radius_m.has_value()) {
++    if (!finite(*rule.initial_radius_m) || !(*rule.initial_radius_m > 0)) return false;
++  }
++  return true;
++}
++
++}  // namespace
++
++InitializationResult make_initial_estimate(
++  const PoseHypothesis & observation, const GeometryResolution & geometry,
++  const InitialModelRule & model, const core::FrameContext & frame,
++  const core::FrameCommitContext & transaction, std::uint64_t next_generation)
++{
++  InitializationResult result;
++  result.reason = Rejection::invalid_geometry;
++
++  // ---- 1. 观测必须是合法真实 PnP ----
++  if (observation.observation_id == 0) return result;
++  for (std::size_t i = 0; i < 4; ++i) {
++    if (!finite(observation.measurement[i])) return result;
++  }
++  if (!(observation.measurement[2] > 0)) return result;      // 距离必须为正
++  if (!(observation.minimum_corner_depth_m > 0)) return result;
++
++  // ---- 2. 几何必须已确认且允许 PnP ----
++  if (!geometry.geometry.has_value() || !geometry.readiness.allow_pnp) {
++    result.reason = Rejection::geometry_unconfirmed;
++    return result;
++  }
++
++  // ---- 3. 模型规则必须有依据 ----
++  if (!rule_is_usable(model)) {
++    result.reason = Rejection::geometry_definition_mismatch;
++    return result;
++  }
++  if (model.model.geometry.definition_key != geometry.geometry->definition_key) {
++    // 规则绑定的几何与解析出的几何不是同一份资产。
++    result.reason = Rejection::geometry_definition_mismatch;
++    return result;
++  }
++
++  // ---- 4. 事务上下文必须就是本帧 ----
++  if (
++    transaction.key.stream_epoch != frame.key.stream_epoch ||
++    transaction.key.frame_id != frame.key.frame_id) {
++    result.reason = Rejection::frame_mismatch;
++    return result;
++  }
++  if (transaction.kind != core::CommitKind::initialization) {
++    result.reason = Rejection::update_failed;
++    return result;
++  }
++
++  // ---- 5. 从真实几何与观测构造 11 维初值 ----
++  core::EstimateSnapshot estimate;
++
++  const double yaw = observation.measurement[0];
++  const double pitch = observation.measurement[1];
++  const double distance = observation.measurement[2];
++  const double armor_yaw = observation.measurement[3];
++
++  // measurement[0..2] 是 Solver 已算好的**世界系** ypd（见 solver.cpp 的
++  // hypothesis.measurement = xyz2ypd(xyz_in_world)），因此中心位置可直接由
++  // 球坐标反解，不需要再引一套外参变换。
++  const double center_yaw = yaw;
++  const double center_pitch = pitch;
++
++  // 装甲中心相对车辆中心的偏移：沿装甲法线方向后退一个半径。
++  // 半径必须来自规则；没有就用观测距离的比例估计——那是猜测，所以直接拒绝。
++  if (!model.initial_radius_m.has_value()) {
++    result.reason = Rejection::invalid_geometry;
++    return result;
++  }
++  const double radius = *model.initial_radius_m;
++  if (!(radius > 0)) {
++    result.reason = Rejection::invalid_geometry;
++    return result;
++  }
++
++  // 球坐标反解：与 tools::xyz2ypd 严格互逆。
++  const double armor_x = distance * std::cos(center_pitch) * std::cos(center_yaw);
++  const double armor_y = distance * std::cos(center_pitch) * std::sin(center_yaw);
++  const double armor_z = distance * std::sin(center_pitch);
++
++  // 车辆中心在装甲外侧一个半径处（装甲法线指向车辆中心）。
++  const double normal_x = std::cos(armor_yaw);
++  const double normal_y = std::sin(armor_yaw);
++
++  core::StateVector values{};
++  values[static_cast<std::size_t>(core::StateComponent::center_x)] = armor_x + radius * normal_x;
++  values[static_cast<std::size_t>(core::StateComponent::center_y)] = armor_y + radius * normal_y;
++  values[static_cast<std::size_t>(core::StateComponent::center_z)] = armor_z;
++  // 速度未知：置零，但协方差必须体现"完全未知"，不能给零协方差冒充确定。
++  values[static_cast<std::size_t>(core::StateComponent::velocity_x)] = 0;
++  values[static_cast<std::size_t>(core::StateComponent::velocity_y)] = 0;
++  values[static_cast<std::size_t>(core::StateComponent::velocity_z)] = 0;
++  values[static_cast<std::size_t>(core::StateComponent::yaw)] = tools::limit_rad(armor_yaw - kPi);
++  values[static_cast<std::size_t>(core::StateComponent::yaw_rate)] = 0;
++  values[static_cast<std::size_t>(core::StateComponent::radius)] = radius;
++  values[static_cast<std::size_t>(core::StateComponent::radius_difference)] = 0;
++  values[static_cast<std::size_t>(core::StateComponent::height_difference)] = 0;
++
++  for (std::size_t i = 0; i < core::state_dimension; ++i) {
++    if (!finite(values[i])) {
++      result.reason = Rejection::non_finite_pose;
++      return result;
++    }
++  }
++
++  estimate.mean.values = values;
++
++  // ---- 6. 协方差：规则必须显式给出，否则不给"看起来很小"的默认值 ----
++  if (!model.initial_covariance.has_value()) {
++    result.reason = Rejection::invalid_covariance;
++    return result;
++  }
++  estimate.covariance = *model.initial_covariance;
++  for (std::size_t i = 0; i < core::state_dimension; ++i) {
++    if (!finite(estimate.covariance[i][i]) || estimate.covariance[i][i] <= 0) {
++      result.reason = Rejection::invalid_covariance;
++      return result;
++    }
++  }
++
++  // ---- 7. 模型与来源元数据 ----
++  // 模型描述（含 geometry_catalog_revision）只能来自规则的来源记录。
++  // 不能把 definition_key 或标定键塞进"目录版本"字段冒充版本。
++  estimate.model = model.model;
++  estimate.source_frame = frame.key;
++  estimate.state_time = frame.timing.image_time;
++  estimate.last_accepted_observation_time = frame.timing.image_time;
++  estimate.target_generation = next_generation;
++  estimate.state_revision = 0;  // 初始化本身是第 0 次 revision，提交时递增
++  estimate.initialization = core::Initialization::valid;
++  estimate.calibration_key = frame.calibration_key;
++  estimate.tracker_state = "tracking";
++
++  // ---- 8. 候选事务与消费记录 ----
++  InitializationCandidate candidate;
++  candidate.transaction = transaction;
++  candidate.transaction.kind = core::CommitKind::initialization;
++  candidate.estimate = estimate;
++  // 初始化消费该观测一次；同帧不得再做测量更新（D-2 / 契约 9）。
++  candidate.consumed_observation_ids = {observation.observation_id};
++
++  result.candidate = candidate;
++  result.reason = Rejection::none;
++  return result;
++}
++
++std::vector<std::string> validate_initialization_config(const InitializationConfig & config)
++{
++  std::vector<std::string> issues;
++
++  if (config.model_rules.empty()) {
++    // 空配置合法：表示尚未提供任何已确认模型，只允许检测采样。
++    return issues;
++  }
++
++  std::set<std::string> keys;
++  for (const auto & rule : config.model_rules) {
++    if (rule.model.geometry.definition_key.empty()) {
++      issues.push_back("model rule has no geometry definition key");
++      continue;
++    }
++    if (!keys.insert(rule.model.geometry.definition_key).second) {
++      issues.push_back(
++        "duplicate model rule for geometry: " + rule.model.geometry.definition_key);
++    }
++    if (!rule_is_usable(rule)) {
++      issues.push_back(
++        "model rule is not usable (armor_count/kind/radius): " + rule.model.geometry.definition_key);
++    }
++    if (!rule.initial_covariance.has_value()) {
++      issues.push_back(
++        "model rule has no initial covariance: " + rule.model.geometry.definition_key);
++    }
++    if (rule.evidence_key.empty()) {
++      // 没有证据键就无法追溯该规则从何而来。
++      issues.push_back("model rule has no evidence key: " + rule.model.geometry.definition_key);
++    }
++  }
++
++  return issues;
++}
++
++}  // namespace auto_aim::observation
+--- a/tasks/auto_aim/tracker.cpp
++++ b/tasks/auto_aim/tracker.cpp
+@@ -292,4 +292,220 @@
+   return true;
+ }
+ 
+-}  // namespace auto_aim
+\ No newline at end of file
++// ===========================================================================
++// [M05] corrected 主链路：一帧一次正式事务
++// ===========================================================================
++core::EstimateResult Tracker::estimator_snapshot(
++  const std::string & calibration_key, const core::GeometryContext & geometry) const
++{
++  core::EstimateResult result = target_.kinematic_snapshot();
++  if (!result.estimate.has_value()) return result;
++
++  // 只读：检查来源标定与几何，绝不把请求的新资产覆写到旧状态。
++  if (!calibration_key.empty() && !result.estimate->calibration_key.empty() &&
++      calibration_key != result.estimate->calibration_key) {
++    result.estimate.reset();
++    result.reason = core::EstimateFailure::calibration_mismatch;
++    return result;
++  }
++
++  // 目录里找不到该状态所绑定的几何 → 旧先验失效（契约：版本变更使旧先验失效）。
++  if (!result.estimate->model.geometry.definition_key.empty() && !geometry.catalog.definitions.empty()) {
++    bool found = false;
++    for (const auto & definition : geometry.catalog.definitions) {
++      if (definition.definition_key == result.estimate->model.geometry.definition_key) {
++        found = true;
++        break;
++      }
++    }
++    if (!found) {
++      result.estimate.reset();
++      result.reason = core::EstimateFailure::geometry_mismatch;
++      return result;
++    }
++  }
++
++  const core::EstimateFailure failure = core::validate_estimate(*result.estimate);
++  if (failure != core::EstimateFailure::none) {
++    result.estimate.reset();
++    result.reason = failure;
++  }
++  return result;
++}
++
++runtime::TrackingFrameResult Tracker::track_frame(
++  std::list<Armor> & armors, const roi::FrameContext & frame, const core::FrameEligibility & eligibility,
++  const observation::ImageDetections & evidence, const observation::AssociationConfig & config,
++  const core::GeometryContext & geometry, const observation::InitializationConfig & initialization,
++  const observation::NoiseConfig & noise, const roi::FrameTransform & transform)
++{
++  runtime::TrackingFrameResult out;
++  // noise / transform 由 M07 的质量记录与噪声选择消费；本阶段只做输入校验，
++  // 不在这里伪造 quality_records / noise_decisions。
++  static_cast<void>(noise);
++  static_cast<void>(transform);
++
++  out.key = frame.key;
++  out.commit.key = frame.key;
++  out.commit.kind = core::CommitKind::none;
++
++  // ---- 0. 帧资格：不合格不调用任何事务，坏姿态禁止更新（契约 11）----
++  if (!eligibility.allow_state_update) {
++    out.commit.failure = core::CommitFailure::invalid_candidate;
++    out.commit.state_written = false;
++    out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++    return out;
++  }
++
++  // ---- 1. 证据构建：按 observation_id 连接最终角点与原证据 ----
++  const auto build = observation::build_observation_batch(armors, evidence, frame);
++  if (!build.batch.has_value()) {
++    // 证据跨帧/不可用：本帧不写状态。质量记录由 M07 产出，这里不伪造空记录。
++    out.commit.failure = core::CommitFailure::invalid_candidate;
++    out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++    return out;
++  }
++  const observation::ObservationBatch & batch = *build.batch;
++
++  // ---- 2. PnP：只有合法几何才求解；未知几何只保留检测，不产生位姿 ----
++  const observation::PoseSolveResult poses = solver_.solve_observations_checked(batch, geometry);
++
++  // ---- 3. 先验：从正式状态构造一次（无 prior 则不构造，也不做 NIS）----
++  const core::EstimateResult prior_result = target_.kinematic_snapshot();
++  const bool has_prior =
++    prior_result.estimate.has_value() && prior_result.reason == core::EstimateFailure::none;
++
++  // ---- 4. 选择本帧唯一事务（D-2 硬顺序）----
++  core::FrameCommitContext transaction;
++  transaction.key = frame.key;
++  transaction.image_time = frame.timing.image_time;
++  transaction.calibration_key = frame.calibration_key;
++  transaction.geometry_catalog_revision =
++    has_prior ? prior_result.estimate->model.geometry_catalog_revision : std::string{};
++
++  if (!has_prior) {
++    // 4a. 无 prior：找合法初始化候选。
++    const auto selected = observation::select_initial_observation(batch, poses, config);
++    if (!selected.has_value()) {
++      // 没有可初始化观测：本帧无写入，也不伪造状态。
++      out.commit.failure = core::CommitFailure::none;
++      out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++      return out;
++    }
++
++    // 找到与该观测几何兼容的模型规则。
++    // resolve_geometry 收的是像素证据（类别/关键点定义），不是位姿；
++    // 必须先按 observation_id 取回对应的检测，不能把位姿当证据传进去。
++    const observation::ImageDetection * initial_detection = nullptr;
++    for (const auto & candidate : batch.observations) {
++      if (candidate.id == selected->observation_id) {
++        initial_detection = &candidate;
++        break;
++      }
++    }
++    if (initial_detection == nullptr) {
++      out.commit.failure = core::CommitFailure::none;
++      out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++      return out;
++    }
++
++    const observation::GeometryResolution resolution =
++      observation::resolve_geometry(*initial_detection, batch.definition, geometry);
++    const observation::InitialModelRule * rule = nullptr;
++    for (const auto & candidate : initialization.model_rules) {
++      if (!resolution.geometry.has_value()) break;
++      if (
++        candidate.model.geometry.definition_key == resolution.geometry->definition_key &&
++        candidate.model.armor_name == resolution.geometry->armor_name &&
++        candidate.model.armor_type == resolution.geometry->armor_type) {
++        rule = &candidate;
++        break;
++      }
++    }
++    if (rule == nullptr) {
++      out.commit.failure = core::CommitFailure::none;
++      out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++      return out;
++    }
++
++    transaction.kind = core::CommitKind::initialization;
++    transaction.expected = target_.corrected_ledger_.cursor;
++    // 目录版本来自规则的来源记录，不从 definition_key 猜。
++    transaction.geometry_catalog_revision = rule->model.geometry_catalog_revision;
++
++    // Target::commit_initial_estimate 自己把代次 +1；这里传的值只是候选声明，
++    // 必须与提交后实际代次一致，否则调用方会误读"下一代号"。
++    next_target_generation_ = target_.corrected_ledger_.cursor.target_generation + 1;
++    const auto init = observation::make_initial_estimate(
++      *selected, resolution, *rule, frame, transaction, next_target_generation_);
++
++    if (init.candidate.has_value()) {
++      const core::CommitReceipt receipt = target_.commit_initial_estimate(*init.candidate);
++      out.commit = receipt;
++      if (receipt.state_written) {
++        // 提交后重新导出正式快照，不转发候选后验。
++        const core::EstimateResult snapshot = target_.kinematic_snapshot();
++        if (snapshot.estimate.has_value()) out.estimate = *snapshot.estimate;
++        out.found_this_frame = true;
++      }
++    } else {
++      out.commit.resulting_cursor = target_.corrected_ledger_.cursor;
++    }
++    return out;
++  }
++
++  // ---- 5. 有 prior：构造本帧先验（纯预测一次）----
++  const core::EstimateSnapshot & prior = *prior_result.estimate;
++  const core::EstimateResult predicted = core::propagate_estimate(prior, frame.timing.image_time);
++  if (
++    !predicted.estimate.has_value() || predicted.reason != core::EstimateFailure::none) {
++    // 负 dt 等：不预测。若 prior 已失效则 reset，否则本帧不写入。
++    transaction.kind = core::CommitKind::reset;
++    transaction.expected = target_.corrected_ledger_.cursor;
++    const core::CommitReceipt receipt = target_.reset_corrected_estimate(transaction);
++    out.commit = receipt;
++    return out;
++  }
++  const core::EstimateSnapshot & prior_at_frame = *predicted.estimate;
++
++  // ---- 6. 联合一对一关联（同一 prior，多解是同观测备选）----
++  const observation::AcceptedObservationBatch accepted =
++    observation::associate_frame(prior_at_frame, batch, poses, config);
++
++  if (!accepted.matches.empty()) {
++    transaction.kind = core::CommitKind::measurement;
++    transaction.expected = target_.corrected_ledger_.cursor;
++
++    const core::CommitReceipt receipt =
++      target_.commit_associated_frame(transaction, prior_at_frame, accepted);
++    out.commit = receipt;
++    if (receipt.state_written) {
++      out.found_this_frame = true;
++      const core::EstimateResult snapshot = target_.kinematic_snapshot();
++      if (snapshot.estimate.has_value()) out.estimate = *snapshot.estimate;
++    }
++    return out;
++  }
++
++  // ---- 7. 无可用测量：本帧不产生正式写入 ----
++  //
++  // 契约 D-4：账本（cursor / 观测时间 / 标定）只由 Target 的正式提交方法维护。
++  // M01 目前只交付了 initialization / measurement / reset 三个提交方法，
++  // 没有 prediction_only 的正式提交入口；因此这里**不能**由 Tracker 直接改账本
++  // 来"假装"提交过。正确做法：不写账本、不续期观测时间，
++  // 只把本帧的纯预测结果作为只读输出交给调用方（ROI / Aimer 查询用）。
++  // 若后续 M00/M01 增加正式的 prediction_only 提交方法，再改为在此单次调用。
++  out.commit.key = transaction.key;
++  out.commit.kind = core::CommitKind::prediction_only;
++  out.commit.failure = core::CommitFailure::none;
++  out.commit.state_written = false;
++  out.commit.resulting_cursor = target_.commit_cursor();
++  // 纯预测不改变 last_accepted_observation_time。
++  out.commit.last_accepted_observation_time = prior.last_accepted_observation_time;
++  // 输出的是"本帧时刻的预测先验"，不是已提交的正式状态；
++  // 它不携带新 revision，调用方不得据此认为状态已提交。
++  out.estimate = prior_at_frame;
++  return out;
++}
++
++}  // namespace auto_aim

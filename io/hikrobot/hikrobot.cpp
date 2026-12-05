@@ -95,6 +95,7 @@ void HikRobot::capture_start()
     return;
   }
 
+  delivery.begin_stream();
   capture_thread_ = std::thread{[this] {
     tools::logger()->info("HikRobot's capture thread started.");
 
@@ -141,7 +142,7 @@ void HikRobot::capture_start()
       cv::cvtColor(img, dst_image, type_map.at(pixel_type));
       img = dst_image;
 
-      queue_.push({img, timestamp});
+      if (!delivery.publish(img, timestamp)) queue_.push({img, timestamp});
 
       ret = MV_CC_FreeImageBuffer(handle_, &raw);
       if (ret != MV_OK) {

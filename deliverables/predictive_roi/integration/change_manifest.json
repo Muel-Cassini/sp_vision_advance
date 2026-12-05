@@ -1,0 +1,934 @@
+{
+  "date": "2026-12-05",
+  "baseline": "build/predictive_roi/m00-frozen",
+  "files": [
+    {
+      "path": "configs/sentry.yaml",
+      "before_sha256": "c7c85e7d70970141fe4520e66ef31740dd5be8c92aa2a0034d21aaa3c2da8395",
+      "after_sha256": "cbb4411401800ed486fb09fddfebff3ae6b6d5bc9861c31f0f93f57b670fd6d4"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/INTEGRATION_CHECK.md",
+      "before_sha256": null,
+      "after_sha256": "7591c75f4f62f76539c16a9dd8df4e5c5c2eae448569a397a3fcaee054422a55"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/REMAINING_SKIPPED.json",
+      "before_sha256": null,
+      "after_sha256": "f547813399e95384ffaa666645392524a6ac314965c7e5c8bd619b47954883e4"
+    },
+    {
+      "path": "dev/predictive_roi/package_integration.py",
+      "before_sha256": null,
+      "after_sha256": "ae75dc43dcfc88289e3911ace124c87b0bfe75660c44ad949dbe21ef69bc5838"
+    },
+    {
+      "path": "docs/predictive_roi/CONFIGURATION.md",
+      "before_sha256": null,
+      "after_sha256": "7e04e34c6ab37e5e00a19c677f154e1d08a20fe48dd052bca55bb19f0c0aa1be"
+    },
+    {
+      "path": "docs/predictive_roi/README.md",
+      "before_sha256": "5f51b380c7b793b88a9941dde7fea5409e0a8e38ced119a53fb13d4a41d3555a",
+      "after_sha256": "f12c3a0bc95dd879ac04a1461e5687db3e62256df517bdec6b1ff5950936d424"
+    },
+    {
+      "path": "docs/predictive_roi/REPLAY_AND_SAMPLING.md",
+      "before_sha256": null,
+      "after_sha256": "9912b13475be365318c833bb3d29e248700ba2037d9e3a1ba4ae5693e0427786"
+    },
+    {
+      "path": "io/CMakeLists.txt",
+      "before_sha256": "f22a68f9deba5d495f2cfa2351ed8cfd2cb9083ac33088abb466cc89077a9c19",
+      "after_sha256": "adedd47d943d8d38292a6a9410ddf3009e3fd638c421a0ee114e27257467ba8e"
+    },
+    {
+      "path": "io/camera.hpp",
+      "before_sha256": "b4f73cfbe4dfe9ef70b8b247df334cc87d54d36b5b61c5fbe0057e513847843e",
+      "after_sha256": "9912d3a41a31bd1e7086fdcc04a81bbba5b20ca35f2b88a5f9619c0c050938ff"
+    },
+    {
+      "path": "io/cboard.cpp",
+      "before_sha256": "71b1428237497121198f8c9c8ad7b134d3dc349c0e84c09db39690af1ed9f9a7",
+      "after_sha256": "5cc1980ebe3ba64f9d82c5f1810189dfdc35d378a8a92c175a360b16feb46602"
+    },
+    {
+      "path": "io/cboard.hpp",
+      "before_sha256": "e849c751745081414c30c0e32fab297175ab4af6c79d096a66c72985dc90a503",
+      "after_sha256": "920aa5118e80805185ec5e94b69051d5217f3c3336ba0ef25a4a79ebeb1431b4"
+    },
+    {
+      "path": "io/command.hpp",
+      "before_sha256": "28b27a6af8f4a7ca4b0f137e93bf15317fa8b99c015f99e8810b44db3191fb7e",
+      "after_sha256": "d717a9e65f55b477810b8a3edff14f3347d21b4419772be5273505df9891fd1b"
+    },
+    {
+      "path": "io/frame_delivery.cpp",
+      "before_sha256": null,
+      "after_sha256": "16a424024a3e3811d63e4ae56e39e0792fd7b0a2cc8e4d653adce2758342154b"
+    },
+    {
+      "path": "io/frame_delivery.hpp",
+      "before_sha256": "f3692302b2a467c247f1fb3819267b346c3d7703a36fc7f62a0e913081ec6d0a",
+      "after_sha256": "f16ca7f3edb50d35ae41ac22cce00c518bff2beac3ce35a8d2768d0cf7bdda54"
+    },
+    {
+      "path": "io/hikrobot/hikrobot.cpp",
+      "before_sha256": "055345d9eea0955ca8e3a0a82524747b22e122b811b23cff239ed0c622730307",
+      "after_sha256": "e6570ec8a0c54297c6c8bf0962b5ff1001879f4f4276aa8ddf9aaad95c771f5d"
+    },
+    {
+      "path": "io/imu_alignment.hpp",
+      "before_sha256": null,
+      "after_sha256": "4023faaf573e3818a1a43d81131189705aa2e66ae29a0e489a97cde05872b350"
+    },
+    {
+      "path": "io/mindvision/mindvision.cpp",
+      "before_sha256": "3e55443eeb5ab77bc550d933a8818fac7f2c06b7ee791f7ea4353aad31bfcd3c",
+      "after_sha256": "26c224057405a5a3be9f90e0e34b1d9c78200f36cf4830f6fce5dcf6f904c72b"
+    },
+    {
+      "path": "io/pose_history.cpp",
+      "before_sha256": null,
+      "after_sha256": "6d3ac83a86d2395666faecf24e65ef5521237e4064044e799b1968297edf6b70"
+    },
+    {
+      "path": "io/pose_history.hpp",
+      "before_sha256": "edb5aa3711e7e0a8934dc0bf1e95309e3be541a77c98a9c90ada6c46a5c4dead",
+      "after_sha256": "6eadbfaf23e52e5b18d44d3c281ff8cef1cfd6589a799ee01ead23fb0b96bdca"
+    },
+    {
+      "path": "io/ros2/ros2.cpp",
+      "before_sha256": "8b4daf289d6cefe70cc1a2481e2f678c04fcdf6bb825991ee451aee249bab27c",
+      "after_sha256": "2a73cbc72dc4b5bcb5e257c63c2c6896a9a433641a7cf39fd954fbda2269c28d"
+    },
+    {
+      "path": "io/ros2/ros2.hpp",
+      "before_sha256": "48f66cdaf09a5140f5b2053f25d7536cda5265b21ae883cdea8064a9dede55c7",
+      "after_sha256": "f714d21c4df94d5cea60f3bd35bcf42ab5e69a05a1dcebbba76a3cffd4ef0bc4"
+    },
+    {
+      "path": "io/ros2/ros2_publisher.hpp",
+      "before_sha256": null,
+      "after_sha256": "fdcedd15d1b0ceb53ac9c5958017f72dae52cfbf57b3ce86437b5c554d6701d3"
+    },
+    {
+      "path": "src/sentry.cpp",
+      "before_sha256": "618f8e3d8d0b93e634084f92e9e5662d4c2d81351411ef220da3a69fcfba1b80",
+      "after_sha256": "1198b756bc1dc4ed1ae7e9618aa729c1af1c85f1d7d998bde75d119ec9846a59"
+    },
+    {
+      "path": "tasks/auto_aim/CMakeLists.txt",
+      "before_sha256": "d7bac64c17f50c2d1a1535c1c0c640886900023f5991779c52e36d11e39b8613",
+      "after_sha256": "0e7fc02bacc9b371576b2ea2b129a89e8e426d1468df2fd9fee508712343068d"
+    },
+    {
+      "path": "tasks/auto_aim/aimer.cpp",
+      "before_sha256": "263bad3e110fab7adfe469181781bc856d36bd5e07aef635875eff112f017678",
+      "after_sha256": "a4b6b48bb07573fa2f2594fb3f0da36e65a2c60e9719b7c5a001f3a2685dcee7"
+    },
+    {
+      "path": "tasks/auto_aim/aimer.hpp",
+      "before_sha256": "5862ce87f6f093eb1b848c3f5be8d554f93d36232d748fb1ae8b17c4dc28df3d",
+      "after_sha256": "8a14bdc3fb467dfe0638735f0dd3477345c26429fd1cbb0734b62875f0a5e791"
+    },
+    {
+      "path": "tasks/auto_aim/armor.cpp",
+      "before_sha256": "12d0a16090dafd08dcc55dbcb453c49810816a81d919912d1f91c27444f12ff2",
+      "after_sha256": "891982316632b08ee2b49aaa049cd0322ce071e3225da716acf12ec620a7c638"
+    },
+    {
+      "path": "tasks/auto_aim/armor.hpp",
+      "before_sha256": "e07797bdb6dc89bcce4da86589fb8e9257e33f46e80cab6bb02ffe3a7376386c",
+      "after_sha256": "5bb859697988dfad7998673ad86331a585d3cc72ec398baaaa52114152e017b8"
+    },
+    {
+      "path": "tasks/auto_aim/core/estimate.cpp",
+      "before_sha256": null,
+      "after_sha256": "f166d681cd4d370456aeb7df3e08737efe68287f3ffd48d3608b12583cd9796b"
+    },
+    {
+      "path": "tasks/auto_aim/core/estimate.hpp",
+      "before_sha256": "883cf10f2c07c8ba4c6c57bee5bd4a798472b24e00e9ef414e36aea6cfca624d",
+      "after_sha256": "bfc86ffc8f79f81922d258966298858269affb0370b02ad3a968ee7ce82e68a7"
+    },
+    {
+      "path": "tasks/auto_aim/core/geometry.cpp",
+      "before_sha256": null,
+      "after_sha256": "333525e2570ac81a81454c11fb30c7b5c726a0d0eb029950e538e5e1509b5d31"
+    },
+    {
+      "path": "tasks/auto_aim/core/psd.hpp",
+      "before_sha256": null,
+      "after_sha256": "e2538458e7bac2f8a2f931173c8868e9ab5087f794629d5ae8fb81b06a24eda9"
+    },
+    {
+      "path": "tasks/auto_aim/core/time_alignment.cpp",
+      "before_sha256": null,
+      "after_sha256": "4d43921df895859e94d08b0640c6fe098abb8a8383690d113bc500f7a62ac335"
+    },
+    {
+      "path": "tasks/auto_aim/core/time_alignment.hpp",
+      "before_sha256": "772cc6f298075ccbb58911b48ecb900913b76b6f1f465497d39b3690c0659ec8",
+      "after_sha256": "eb8c1ab601c480872941df059c6685c176b214ab1d58e19b792638b378078772"
+    },
+    {
+      "path": "tasks/auto_aim/core/transaction.cpp",
+      "before_sha256": null,
+      "after_sha256": "485e37503d2af1f0d557099e9733f2210ac5c18eb28141e493713e4a26ab2939"
+    },
+    {
+      "path": "tasks/auto_aim/data/session.cpp",
+      "before_sha256": null,
+      "after_sha256": "61c38ea9acfc7830622ece7c018f910658bd7cf853de2733b529ba72128855b4"
+    },
+    {
+      "path": "tasks/auto_aim/detector.cpp",
+      "before_sha256": "359d06fa12c7c2dd4390639151641650915949ad23843d3f2f67e6bdb54fc98f",
+      "after_sha256": "6dc6994f72327953f796263556c4b7d83d998a6d3a7b9b820d8d8504e2a7d15f"
+    },
+    {
+      "path": "tasks/auto_aim/evaluation/replay.cpp",
+      "before_sha256": null,
+      "after_sha256": "6d5e99032d27f2972104bc6232391984c1821492785b030cae1cdfbbb309a88f"
+    },
+    {
+      "path": "tasks/auto_aim/evaluation/replay_runtime.cpp",
+      "before_sha256": null,
+      "after_sha256": "165d7929ee56d6ab7c54a082c89e0569d9f65101252e0fb110ea9449469fabe3"
+    },
+    {
+      "path": "tasks/auto_aim/observation/association.cpp",
+      "before_sha256": null,
+      "after_sha256": "18ce7aa0a18dda380090ec7774b2fd1ef31394b88f263520281727297711aac7"
+    },
+    {
+      "path": "tasks/auto_aim/observation/association.hpp",
+      "before_sha256": "ece8de56e007b7daf529a35034acfc3880c6eead7c0e87e36d289dba8c09cfb9",
+      "after_sha256": "265a65373d5f18e1bb057d7f8930a26e71079e28cc8585ed9aaa6faa2d020dc2"
+    },
+    {
+      "path": "tasks/auto_aim/observation/geometry_resolver.cpp",
+      "before_sha256": null,
+      "after_sha256": "9b760322d945e7b9f763817411deeee4932ff9b6fd3a72a410849612be05d63e"
+    },
+    {
+      "path": "tasks/auto_aim/observation/initialization.cpp",
+      "before_sha256": null,
+      "after_sha256": "4637d94fef1af46b9df69e5452a93b7fd0a43052b34e967514eaa43b5c8409af"
+    },
+    {
+      "path": "tasks/auto_aim/observation/localizer.cpp",
+      "before_sha256": null,
+      "after_sha256": "5d023797a3b25910880715e635d3cbc148a8daee68729e45c73c12d3ce802d28"
+    },
+    {
+      "path": "tasks/auto_aim/observation/quality.cpp",
+      "before_sha256": null,
+      "after_sha256": "e3a8da33ccd734349e2581133df31753d4b42d8f8f9f2d9a7c63b0885652f786"
+    },
+    {
+      "path": "tasks/auto_aim/observation/quality.hpp",
+      "before_sha256": "1c18f3c053fc3a01660e7c077b8602fa3a2bf2953aab05e9bcafd486ff580e58",
+      "after_sha256": "d5409260e8f5d75e2aa550dad1159a179a239721a86309daf88751f14b2923f4"
+    },
+    {
+      "path": "tasks/auto_aim/observation/types.hpp",
+      "before_sha256": "3741537d0db938ea8c05ef17c9c3753b1606bcf56bab76572f533f2a0c37149e",
+      "after_sha256": "c999f23f2adf06fbad2294a39b2a0c19e65d816067673d3b180dc427584b734d"
+    },
+    {
+      "path": "tasks/auto_aim/roi/async_binding.cpp",
+      "before_sha256": null,
+      "after_sha256": "f5a5021b603bb03b08554abb9cf9123f75e205b46519504a25462179caeebfc4"
+    },
+    {
+      "path": "tasks/auto_aim/roi/config.cpp",
+      "before_sha256": null,
+      "after_sha256": "cbd15eebffbb5e9fe0b0835bfdb923440fa075187882fecbfd56d5fc3c9ef19f"
+    },
+    {
+      "path": "tasks/auto_aim/roi/config_yaml.hpp",
+      "before_sha256": null,
+      "after_sha256": "70b9b11908861f51f92fa564c913ef480c4542adf669757f0167872c87a21bfa"
+    },
+    {
+      "path": "tasks/auto_aim/roi/crop_bounds.hpp",
+      "before_sha256": null,
+      "after_sha256": "548c604ef78a7b13cf62c92140659ccb7216fe2b6eedcd36c609a347fec30fe1"
+    },
+    {
+      "path": "tasks/auto_aim/roi/debug.cpp",
+      "before_sha256": null,
+      "after_sha256": "0408a94eda938dff5b1952b31bb61f0feeba3629476f552d0a7fdac9aeb10145"
+    },
+    {
+      "path": "tasks/auto_aim/roi/debug.hpp",
+      "before_sha256": "df27f29f66d6be96437f51b52ed61b5816377730aa477b78802dd0b97b894630",
+      "after_sha256": "ddf7b367b484a5bd424052b9d1010460e13d88a25ec94ffd1db0f85bb200f976"
+    },
+    {
+      "path": "tasks/auto_aim/roi/detection_frame.hpp",
+      "before_sha256": "38f8dbb826245307acd114f7b1b821b5e4b624aa40e9c8332e5bac253974acd5",
+      "after_sha256": "6efa11dacee9d2041373f161050885ec6a15c5559df69998b21eb4604f5f415b"
+    },
+    {
+      "path": "tasks/auto_aim/roi/network.cpp",
+      "before_sha256": null,
+      "after_sha256": "3b57a4971ac5b1efc04a62013681d9bea1d17ce5a6bc5e63069b224cc2a7d7a2"
+    },
+    {
+      "path": "tasks/auto_aim/roi/network.hpp",
+      "before_sha256": "dd5ba12fc67876919fc4428dab07e9c6122f2ff5223f33125bdab86bac2b7906",
+      "after_sha256": "d6b2e01d7f78e0554352947d2d6db7a9a4478835f12b69979580db6214402eca"
+    },
+    {
+      "path": "tasks/auto_aim/roi/pipeline.cpp",
+      "before_sha256": null,
+      "after_sha256": "493e6b2810ffbf6c7d5e0ad914435ee364defec1c7cd15f73d4def553c4addf2"
+    },
+    {
+      "path": "tasks/auto_aim/roi/pipeline.hpp",
+      "before_sha256": "02fafa9ac6cab6f221d001aee3a5a356bbb5991ea25773c119b2474d27d1ea58",
+      "after_sha256": "e0322320c1149e79060f019a25f596d516ed8db1c6ecac27c7a1a6f813b30c7b"
+    },
+    {
+      "path": "tasks/auto_aim/roi/predictor.cpp",
+      "before_sha256": null,
+      "after_sha256": "010fbae6c55b5a200042b7d5b129b7d6839543038cd44819d7a2398382444e1d"
+    },
+    {
+      "path": "tasks/auto_aim/roi/resolution.cpp",
+      "before_sha256": null,
+      "after_sha256": "e4c58d7590525dc155c879517b29f3263963d40b015ff2074a90128ddda0da4a"
+    },
+    {
+      "path": "tasks/auto_aim/roi/resolution.hpp",
+      "before_sha256": "5c035212196c41da3227ccad4da5b043127da0d6152f149df1652be3ae057eb6",
+      "after_sha256": "bfa647a81a055fe0b52549f334bb6953862bd640729ee942221802cd8b78c852"
+    },
+    {
+      "path": "tasks/auto_aim/roi/scheduler.cpp",
+      "before_sha256": null,
+      "after_sha256": "cc508940c50939db88c431a34c4c65fc7e1a156e34bd9538330b5b4bef99c4d6"
+    },
+    {
+      "path": "tasks/auto_aim/roi/scheduler.hpp",
+      "before_sha256": "6b7361d32e792eb3f1a3d42502f67c4aa86cbf8f8d6cf91c3423b4de969aaaf0",
+      "after_sha256": "1278e8f3d2cc2aaa73465bbe0081174c08587af21895a338c50e427830c1ed8d"
+    },
+    {
+      "path": "tasks/auto_aim/roi/snapshot.cpp",
+      "before_sha256": null,
+      "after_sha256": "c6884b4a48c933dd5b4c93c344bfef965de26380a6e9ce2e44e27955d22f1e05"
+    },
+    {
+      "path": "tasks/auto_aim/roi/transform.cpp",
+      "before_sha256": null,
+      "after_sha256": "30cf82c4691ef827e9ea685e4ed7de156ae9228de97899698e9566346408b562"
+    },
+    {
+      "path": "tasks/auto_aim/roi/transform.hpp",
+      "before_sha256": "c54843048c6eace7709a090101f8cc58fcf501c9c05e2a7c0ae12555f063812c",
+      "after_sha256": "17b0f180ad8857ce9ca86dae580731e9b460aa507cd3d555d0b65098925f7f44"
+    },
+    {
+      "path": "tasks/auto_aim/roi/uncertainty.cpp",
+      "before_sha256": null,
+      "after_sha256": "dfd6d1ccb716e71f36c00eca6064814da982b8eb407e47000949e525b7debdd5"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/configuration.cpp",
+      "before_sha256": null,
+      "after_sha256": "7a7b20b9a8a7eda352b62c818ba61209568aa0b7fc2b38df116c8377d2a224e2"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/control.cpp",
+      "before_sha256": null,
+      "after_sha256": "cb77d290260d20bd78fed086be88e52aab8fc18d0dc1526da664ab37f0b4cbb9"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/control.hpp",
+      "before_sha256": "63e1cec1fe230d6ac7dcf27493f9ee0e306ab19701d7af80d75edf68f23495af",
+      "after_sha256": "e7304b0b0405d81080f3ea2589484db8b5c403d9b4dfa9fc8bdba4611f2cd39c"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/frame_processor.cpp",
+      "before_sha256": null,
+      "after_sha256": "01231b0f96ba069bdac292d37e054ee043f9d181a14cb55814d3ae27c50b6c8e"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/frame_processor.hpp",
+      "before_sha256": "121c0cecf25022846bad6b48ed2cc4dd04ec5ab935e95ecdc68540d87c19c489",
+      "after_sha256": "1065a3777bbe3cc8abd4f80e70a98675ecbec235cc6b1f662d735e05369b66f5"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/tracking_result.hpp",
+      "before_sha256": "d60b6d912f41c4a81bfe4f7c0bd5373c84141b8a37ee2a9604f8643192f9587e",
+      "after_sha256": "b3f555d10f37733ecbc89b09db7b454f0237e47970b6242bbcd37f7fc151e337"
+    },
+    {
+      "path": "tasks/auto_aim/solver.cpp",
+      "before_sha256": "55281b4c23c19ebff1e49a90c59f8d451be85fe848e8267dadcac47ff09a76a3",
+      "after_sha256": "fdf35e0b9f1cf4550c39c42a891c5f60f89cb01ad75152bd419a65156dd49512"
+    },
+    {
+      "path": "tasks/auto_aim/solver.hpp",
+      "before_sha256": "b2d9a71567ace21a6d126bf38b214c4ed67ba9df8d1ef60ba619b9263a99efac",
+      "after_sha256": "0ad06c7584b1c61174791ecf35b2e9302fcc16576d881e4f2779e64dddbb9c3b"
+    },
+    {
+      "path": "tasks/auto_aim/target.cpp",
+      "before_sha256": "bda1ca30d70250bbf51b710f4d5583cf7bc641ef075454c705e1be62f6922eba",
+      "after_sha256": "50add5dab455578ab6cfd6e51612ab7669d90bfbe1333e3c6212c8b66d40c3d6"
+    },
+    {
+      "path": "tasks/auto_aim/target.hpp",
+      "before_sha256": "ae21c6a5375f66a36945c1542a08d15407817db5d0149a4d332f94bc4509eed9",
+      "after_sha256": "b0485d2576f489a0f7392749125f83757b93655fdce79f7197b592a07e8f5190"
+    },
+    {
+      "path": "tasks/auto_aim/target_transactions.cpp",
+      "before_sha256": null,
+      "after_sha256": "12ba740474503f7c92a69c527b70ed0cb97c3177c841743d5c352e53fab878de"
+    },
+    {
+      "path": "tasks/auto_aim/tracker.cpp",
+      "before_sha256": "967dfb4c6a0d264d56489e8167350d44cf1d1af99f53a536f790f39f8775d050",
+      "after_sha256": "9bd4dd3c0e3f78ade93c35be0d848b304fe4fd6c02c9a8dc53730884aac98aca"
+    },
+    {
+      "path": "tasks/auto_aim/tracker.hpp",
+      "before_sha256": "6e60f6129698a379637a64d3a16d8102ff4dc5b82028ed3fce5493f14cbcc8fe",
+      "after_sha256": "69e42453895f34cd50a7cb49ba8ba9629479230bd304db16141d65e817894ec2"
+    },
+    {
+      "path": "tasks/auto_aim/yolo.cpp",
+      "before_sha256": "f35bbe8bfe8cc9c9131f5383a7d3dd91a4dd00e83adf44bc6d727979c1b4f933",
+      "after_sha256": "40916674735bf81752c288d15c3b0954888fa3fa9edb3a034ec44343c40d9c7b"
+    },
+    {
+      "path": "tasks/auto_aim/yolo.hpp",
+      "before_sha256": "f169c433f7f6fcc3c3f22efe3a2a80247baeb0634851f24bb522ddd7cc8eeaba",
+      "after_sha256": "ae7b96b92a550cee1edeea725bac4b8fc2f9cf8a2d522999859e95870b341f0f"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolo11.cpp",
+      "before_sha256": "9da0b42df5cf73784a08bc67d9d657acb47434606bd2cfd483fc5d58651e7b4a",
+      "after_sha256": "e08ff608c43c16b660732b9fe08bc9e84681709e5d1c6a74d0eab903720f50d9"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolov5.cpp",
+      "before_sha256": "21ec82f38e356041621d15e229cfab2cf7a8feaf4fa0863b9f1e87ca3a5f4f5e",
+      "after_sha256": "dd467af92f5018a6d85de5e9125123a00c09f3b8cd4eb7ccc9fac1c92992472f"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolov8.cpp",
+      "before_sha256": "c9e69bc15afa6b2e0f26a6961f04687caa456cc60a25e421c4cb6857f4b6f4ff",
+      "after_sha256": "73d5725c6f4e3e77e7418e8134c46df52d11655ce66e33860ed24821e7191393"
+    },
+    {
+      "path": "tasks/omniperception/decider.cpp",
+      "before_sha256": "ad93d1b079489b2dfeb8a6f8159f942cc75afe02e83dfb1be1d16c24dc8ae661",
+      "after_sha256": "e8120dba2fd7814d51b823b5ede45e0cdc4d94e220da4eab2f430c9279c80e62"
+    },
+    {
+      "path": "tasks/omniperception/decider.hpp",
+      "before_sha256": "e23f9f4ae2dd6b64c78213cf92bba4877194d840adb47bd0a851b538c36539a3",
+      "after_sha256": "4f5eae95096c9172b338fdf17a802bfe1add64cad3f68c4cb7645d1ae4debe50"
+    },
+    {
+      "path": "tasks/omniperception/decider_core.cpp",
+      "before_sha256": null,
+      "after_sha256": "4978edeb4338ecf678c8e4d9329bdc101af644d5b1ea97ce16f0946fad95a630"
+    },
+    {
+      "path": "tests/predictive_roi/CMakeLists.txt",
+      "before_sha256": "53fea82b18879c28a11f4a102036f8d44d3cf21264e54f6719e5ea1bd7ef9e71",
+      "after_sha256": "9800691dceb646a1eec8195dfa90dfbe708a357e416a3e10e27a4899ae7cee9d"
+    },
+    {
+      "path": "tests/predictive_roi/completed_cases.cmake",
+      "before_sha256": null,
+      "after_sha256": "fd90ece0553a53fa19d33b57308be7d42230b43724cf3fc47ff9387938001b7c"
+    },
+    {
+      "path": "tests/predictive_roi/contract_headers.cpp",
+      "before_sha256": "7811e74ba0054087841c285b7d2bb41820d01587acfeaf622b8c3b4c0d418233",
+      "after_sha256": "ac9e86dbd7b3ea19861d5259680954e13d391b076991484965b94bff431cb709"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "41f6b906540bb2974207f379888c35ef4ad3cd0fc626e62dc847c1105d560f32"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "0b07e824697241f0e14be4b6fadb348c2f9315aece20fb771c92219c504a2e6e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/dec04_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "91fda50a786203a126a7f050f4fdb63482ffddfe11d188fe5e62a530f6d6eb50"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/g4_runtime_pipeline_integration.cpp",
+      "before_sha256": null,
+      "after_sha256": "df5c02531bf5ffdba8ed2ee9c013541329b8dcd39fe11438063ae5fe7d7bd68a"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/root_non_sentry_dependency_check.cpp",
+      "before_sha256": null,
+      "after_sha256": "41ae2a81f673270bbed67e286cf9b856d64b8c5b3f126578b749a19c14af6e35"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round2_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "497d3270ac651137839b53d4121c928b2e78a211529297173203d0de749f86ee"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round3_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "22101c42eb60403ecf78f6ff13d1e606730b0f92f34f2055f8f03aa4b8609310"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round4_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "2c01aae71137f3048c713251db17983d04e223b45ae630cc2ec9945c7b55ae1f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round5_async_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "3a40ae62b7ff910885c1138a71be82b853d03295dab65517643bdcf5a98b97f9"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round5_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "2faefad58ce0d7982b4025f4e539e6da8626a7452e85d1b0b6c30c573291f1b8"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round6_noise.yaml",
+      "before_sha256": null,
+      "after_sha256": "a54757ca7b71321584ae6e36af6a3859be08eb0668f2696b1d8a066ad1cc0620"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round6_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "f227e41e50e34b18987a8fe2fbf69c9ad4ccc710869c6ef2a0cc42cf3eca5b1b"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/round7_regressions.cpp",
+      "before_sha256": null,
+      "after_sha256": "53ccd3d63000f324de860d6c0adf9a48e1acdd04a604d0fdd59223e7209feaba"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/integration/validator_link_check.cpp",
+      "before_sha256": null,
+      "after_sha256": "fac2d6d582c0aabed97ae15b8a39afe0894c6d1ff2b1c3668e45f40bff20f41a"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "dd507a1d6330b35feed461a7d022adfd76599bc87d81fa95b39491683884f2db"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/cmake/offline_core.cmake",
+      "before_sha256": null,
+      "after_sha256": "e08bee61994a3d6b5f1f59b32f44330ccb9b9acd1dbdcb6fd969aaeda7b309e1"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_config_contract.cpp",
+      "before_sha256": null,
+      "after_sha256": "427c0cf266b5bcc4dad9f825411585b5209c77111ba7124c0d54b243667e6e41"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_config_loader.cpp",
+      "before_sha256": null,
+      "after_sha256": "163d03cada86f63b290de66a30dfbe7842e405ea66810f380b69763b3c1503bb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_contract_invariants.cpp",
+      "before_sha256": null,
+      "after_sha256": "dfb6df5cd70de4f11bcab3696fe34d6d1b394ef89f9c4a275fda0455ad6f167b"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_core_isolation.cpp",
+      "before_sha256": null,
+      "after_sha256": "1768d87c841884e4821c3e5963536874e2811792ee8f29c0c0e6507be853a8b5"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_core_link_check.cpp",
+      "before_sha256": null,
+      "after_sha256": "1b4125e43a27ad413d6cdf348545d61cbed651345bcaf584504576dc178d4f32"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_frozen_baseline_verify.cpp",
+      "before_sha256": null,
+      "after_sha256": "aa64970099069713454a37c3db17644095852a8445aedf15d5ec2b604a77657e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_registration_audit.cpp",
+      "before_sha256": null,
+      "after_sha256": "313ebe63a72f40319698dc3381321206ab874ab816309795394f59df4a994ec7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_yaml_schema_probe.cpp",
+      "before_sha256": null,
+      "after_sha256": "17586ee011ceccfdaeb2c870c5c9fcca394e0d9bc0246d5728f6fed47787bd4f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "8bca579f9e7c72ab8d097e6702111d2f7813a1472a3e80c2f24b4162a4a472eb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_model_enumeration.cpp",
+      "before_sha256": null,
+      "after_sha256": "0f384c73172c1cbf650c9849470ad7f63a91410c6bf9b6922145ebc69fea4e8f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_propagation.cpp",
+      "before_sha256": null,
+      "after_sha256": "5820330eea6679be85da8677246c30a573906a8d397d3ceb637ed42eca053dbb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_snapshot.cpp",
+      "before_sha256": null,
+      "after_sha256": "036f8987e17ba8dcba4dd6f043e2e5cf3ee9de0dc40ed04f80491c39c94ecbb9"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m01/m01_transaction.cpp",
+      "before_sha256": null,
+      "after_sha256": "e3579940af950f53b82497fee22ca280985088fd5fb7a9c4d45c996370cc3418"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "888371c4e0ad4b59ec035564bf05ff942354417dc3231f682eb216041e1712f5"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_eligibility.cpp",
+      "before_sha256": null,
+      "after_sha256": "b1d6de78e4fcfbb08a1b0155ad539c8643c444c403bccd3249343453b6600978"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_frame_delivery.cpp",
+      "before_sha256": null,
+      "after_sha256": "cffc587b7c48f1913ef790aed1f8f3113efaa3c64bd7ee5a96790908aa8af2ad"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_pose_history.cpp",
+      "before_sha256": null,
+      "after_sha256": "f74956f97a22ebdcfb007678600484e116051fbe5bf031951d5f8834e901485f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_time_mapping.cpp",
+      "before_sha256": null,
+      "after_sha256": "647e9ff6edd91dd697ab0fd7aa5b6f59ced0d1c7420fff48f91fee82c7165c20"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "5dd7ba91257797b89f4c102124331a931e07ddca3364fe66dc4ce241a96dbb7e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_decode_layout.cpp",
+      "before_sha256": null,
+      "after_sha256": "54020940027e9fd8ef7cd3dc71341aa0885ee8497420ce96147a2b2d5534533c"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_evidence_identity.cpp",
+      "before_sha256": null,
+      "after_sha256": "88985ddd5439cb5494b65576720867bf0d80c4acbd1877a3138387d88baad892"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_refinement_compatibility.cpp",
+      "before_sha256": null,
+      "after_sha256": "4b905b897b9531a6f2d3f84c60ef97e00e0cce612773820966f484cd262658c7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_transform_roundtrip.cpp",
+      "before_sha256": null,
+      "after_sha256": "c76abce22efbc7a9e6ecf0d1a60cbd80fc9ba729a6b058c6b565d5a7a93612bb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "fcfcc6ebe6214870f540656222988302ae0e4a98ead81de7c348e3fdb230ad9d"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_catalog_validation.cpp",
+      "before_sha256": null,
+      "after_sha256": "ac09631da847220f782d5eb09794e15901fbacbddefe77c4739bc8626c355d7f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_evidence_only.cpp",
+      "before_sha256": null,
+      "after_sha256": "d9279a17231708c7a2dcd4e765c91f1c28a13ab8b55f4522582f4482e7699eb7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_geometry_binding.cpp",
+      "before_sha256": null,
+      "after_sha256": "024e488fdb129e4bac1df1add24b04acb5f207230968cd44062f065e3861aff8"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_pnp_ambiguity.cpp",
+      "before_sha256": null,
+      "after_sha256": "59456d560bd40d1dc56aab9a3e88d9cac80c29a52c2cb10b8bcc02a0fbbcd698"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "91a1963929012d51c28c3de390cf81d58af72f5036b4470b1083b68e3a315eef"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/m05_association_one_to_one.cpp",
+      "before_sha256": null,
+      "after_sha256": "a651f2d43717e990fc6137fa7f9fe43bc2d726b50869f5baa24662a690254a1b"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/m05_initialization_provenance.cpp",
+      "before_sha256": null,
+      "after_sha256": "e77f391db67d52daa24100a0fece3ce9b2926dfe2ae2d27e21d9591c2f1c34b7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/m05_innovation_gating.cpp",
+      "before_sha256": null,
+      "after_sha256": "f7dcd42a0cab08358046cc45dd52854a99aabbaaa3bde82d4d94111b953ecb5d"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/m05_rejection_no_refresh.cpp",
+      "before_sha256": null,
+      "after_sha256": "d11348008f03e59e18a0d614a3801133356e19e8be802b5ba289eed1530abf70"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m05/m05_track_frame_transaction.cpp",
+      "before_sha256": null,
+      "after_sha256": "eb13536b6234ce2918e4d65d14142c764bfcd349553876b2272cc7451114f7b6"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "6bf5b892c94888e25e0ea25097c27c5d916d0e66f861f72641dc13826953ec6a"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_aimer_copy.cpp",
+      "before_sha256": null,
+      "after_sha256": "c5a2c86d307ef862999e6cb75cf71811d34dc0ec82f7e850b277cbf188713fca"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_aimer_rotation_policy.cpp",
+      "before_sha256": null,
+      "after_sha256": "fa5b2c2f359389229360e8c2b03c4510777cfa734a47b5189e97dc0796e1fbcc"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_control_age.cpp",
+      "before_sha256": null,
+      "after_sha256": "90b505521a90aa8da480c717e67776154db8eeb56d74b3e95a9ae3167a5f2b10"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_display_content.cpp",
+      "before_sha256": null,
+      "after_sha256": "3ad129f1414437f1aa4008ba2d291039d47b6533de0ca708e31fe462e0be16b6"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_frame_loop.cpp",
+      "before_sha256": null,
+      "after_sha256": "b4ddadd320926e11a60513e5dd43b27a557da54e35a939f6e2a5aa46cd548b08"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_gimbal_rotation.cpp",
+      "before_sha256": null,
+      "after_sha256": "9839d20601a3ac9e772222405817a5a7e23e09512dad5ec27a74982fc5bf8bba"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_roi_bounds.cpp",
+      "before_sha256": null,
+      "after_sha256": "0ffddc1ebd6c142e7f6c32edcdb15186bf5415b406a3625117a4c8bd8b0af281"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_rotation_regime.cpp",
+      "before_sha256": null,
+      "after_sha256": "3534c61ae0a5087161e6263e3190c07e9b2881f116540c66b253cb7e8d49971d"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_scheduler_plan.cpp",
+      "before_sha256": null,
+      "after_sha256": "950ecec074de9f114537ca14807b547826d9666b9eec29f339878021330ddccf"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_skipped_feedback.cpp",
+      "before_sha256": null,
+      "after_sha256": "4cc4d59b5dfebf3c6034324d585244767350dc16dce883251816f3bb1eefa17e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m06/m06_snapshot_query.cpp",
+      "before_sha256": null,
+      "after_sha256": "be77ea58f84e3d2cc003e430ed9a50090cfe89c4b59b63f321c2f783046101c1"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m07/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "091f291de456ee12b622ac7750995f3178cc698bc0af52eb14ec193e5ffdd3db"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m07/m07_debug_record.cpp",
+      "before_sha256": null,
+      "after_sha256": "553d444cbca08cadd61543470e96f5c4757dba3bfe8836d8e26eba5bdbf0a8bf"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m07/m07_replay_scope.cpp",
+      "before_sha256": null,
+      "after_sha256": "a5bdbd94c90d0c01defd58680cf53c2b6a2969c9abf26d042947232c346bc576"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m07/m07_sample_budget.cpp",
+      "before_sha256": null,
+      "after_sha256": "2004d77e4ddbaaffa35e293bde5dd074854763ac4a6c47163b359b47a2903063"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m07/m07_session_split.cpp",
+      "before_sha256": null,
+      "after_sha256": "bbbdd4dfabdb23b2f809ee9563e70a825c37d2a4646d515aa2a158c298cd0c85"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "e285263dfda790d8c6d870eade09bebd4df56aa2e55ba76ab7eb4f838c032311"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_test_support.hpp",
+      "before_sha256": null,
+      "after_sha256": "cd82208ce83609d2eac8132e75fcff7abe24b4f15e1bfb068faf88992efe0aca"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_uncertainty_floor_and_missing_errors.cpp",
+      "before_sha256": null,
+      "after_sha256": "47e794a385d6fcb10ea08d1d6d570c963879579d0ec5ca1ab40ddefb5ed0a65a"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_uncertainty_jacobian_reference.cpp",
+      "before_sha256": null,
+      "after_sha256": "2517ca6ff1c4e9f1c5aaf046dddeda419ab8bb71dfa73c9cfab930ade0725c05"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "dba04cc01cf8cc4cca0d684e8cee879f94ef0f1538aa59e41ce56b292152f8e4"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_async_frame_asset_binding.cpp",
+      "before_sha256": null,
+      "after_sha256": "49de7626a1b2488ff06c453fde149f6dd41ab29b410985b10bc4e859b0a49bcb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_localizer_asset_and_budget_gate.cpp",
+      "before_sha256": null,
+      "after_sha256": "e685300bb639ea99a5bb33b38abc93384c82bbdb543a23ef31c5e5486ea4eca7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_resolution_joint_pixels.cpp",
+      "before_sha256": null,
+      "after_sha256": "783bf7062007e25013c97fea47a8e43f19be221292146d0cea1913345b8be8ed"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_resolution_tensor_decoder.cpp",
+      "before_sha256": null,
+      "after_sha256": "7e509898c3278fa6c5517014e8fcbbca129a27c03808982164033a1d08ba6314"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m10/CMakeLists.txt",
+      "before_sha256": null,
+      "after_sha256": "273cbfe76771c39a41af1909ec80ab31015303289046617f2a012ea5c49377e7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m10/m10_quality_legacy_noise.cpp",
+      "before_sha256": null,
+      "after_sha256": "7280e6623384be082508f47be836a64731f76605d3fe43c68982458b76a7f9ef"
+    },
+    {
+      "path": "tests/predictive_roi/pending_cases.cmake",
+      "before_sha256": "076970679859381e1414df08ee8edb06b6354fb2fae18aba941d6f4759017db0",
+      "after_sha256": "3bdd2405bb8ac8cf8f0b4430d9579a78c13022108a5fa49b09146022975ed375"
+    },
+    {
+      "path": "tests/topic_loop_test.cpp",
+      "before_sha256": "6ba65ecbfd7b49cbe716e653824f75b37fe10b43f20190bfb6d1d22d97a033ba",
+      "after_sha256": "9fbc43bc64e8e6b2058853d3f96cda7af3da3042159ff3f2aefe0c4fe7b5e292"
+    }
+  ],
+  "patch_sha256": "49af211bec962c3a5a74cb6f8104bab97797d8561768890168cd2fc4794990f0",
+  "patch_apply_check_exit": 0,
+  "patch_apply_and_all_file_hash_verify_exit": 0,
+  "evidence": [
+    {
+      "path": "deliverables/predictive_roi/integration/asan-ubsan-ctest.log",
+      "sha256": "5d6ae818556187010fbe81355fd89455048f725ab965964cc5fe09072ec01e9d"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/central-ctest.log",
+      "sha256": "d5a804958fd4e6a16a0efe6e51fc6a0e8ff908b68fc77c0aee7a4b0cdbeb33d0"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/reviewer-probes-ctest.log",
+      "sha256": "07748e5fa8605df20eb097b1a9e9c8202f7b1cc8be2d7081e3f8311c007d50ba"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round2-regressions.log",
+      "sha256": "8a0ebca443dde19a29d8ff6daab860ae1d6d666907d0215eb883ab0ec21d0018"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round2-reviewer-probes.log",
+      "sha256": "400bdced931d0557612a413883eb944a4d5beafd27f546a96d7a575cd3853821"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round3-regressions.log",
+      "sha256": "deb61cad0b2b638493ab4f570b2e86f5677dd04dfea1cdc675cc056bc65d154e"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round3-reviewer-probes.log",
+      "sha256": "b4209d48fd2d36ae3e4325cb785de7a1d4bd1de75d5c44e1150d0d08c871cf88"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round4-regressions.log",
+      "sha256": "b98c8a93f5c38940832d7c4fe2937a3e3bb50d1dab5459fc70ba759f0697511b"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round4-reviewer-probes.log",
+      "sha256": "1a4b9438f12f2f27c92cc511a19a2cd0c458714f7a5e85b8a6392573a8f249ab"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round5-async-reviewer-probes.log",
+      "sha256": "90b935457206bd5e13600360d7576bd2b99ef2ed4c27916807436644c7d7c17c"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round5-regressions.log",
+      "sha256": "5f96892f11e3a78464c1531f7000e7d46aacc5a0ef47ba09f8965d690e7a3504"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round5-reviewer-probes.log",
+      "sha256": "8ef5856c68b7a0c2b4540552091612f814520af1747a8aa92fff14d5cffb1583"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round6-regressions.log",
+      "sha256": "69bc6f022fc4a2c6e9a226dc02b0d1306bae2bc5438e6193764bc60b8f94e93a"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round6-reviewer-probes.log",
+      "sha256": "009d34034ea30798d41b62e049933f9821ee93759b9a5a89d56241b1668d5496"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round7-regressions.log",
+      "sha256": "8a4b95e22fef3957f22896ae1646db66357b8e0fe5e30257e56d5c447b8552a6"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/round7-reviewer-probes.log",
+      "sha256": "f2ec9eca1e22b6f781b3ba4231600f74e53c62480b29fe372a99f6e3200bcb78"
+    },
+    {
+      "path": "deliverables/predictive_roi/integration/sentry-entry-syntax.log",
+      "sha256": "037c752ebe08d50e41b78dfeddd5c01c48e409fa30b5a0b67a8a6fbdeea3f781"
+    }
+  ]
+}

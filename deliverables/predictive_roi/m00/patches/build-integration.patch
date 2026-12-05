@@ -1,0 +1,14 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -23,6 +23,10 @@ add_library(auto_aim OBJECT
+     multithread/commandgener.cpp
+     multithread/mt_detector.cpp
+     planner/planner.cpp
++    # [predictive ROI / M00] 配置解析：新增源文件必须显式列入，否则不会被编译。
++    # yaml-cpp 的头文件/链接由 io 目标传递（与 yolo.cpp 等既有使用者相同），此处不重复声明。
++    roi/config.cpp
++    runtime/configuration.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

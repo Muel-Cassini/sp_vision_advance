@@ -1,5 +1,4 @@
 .vscode/
-.github/
 build/
 Camera/
 logs/
@@ -13,3 +12,20 @@ testvideos/
 watchdog.sh
 records_24/
 records_25/
+.deps/
+
+# Local-only state and generated artifacts
+.DS_Store
+**/.DS_Store
+CMakeFiles/
+CMakeCache.txt
+__pycache__/
+*.pyc
+configs/local/
+.env
+.env.*
+*.pem
+*.key
+
+# Also ignore a local dependency symlink used for validation
+.deps

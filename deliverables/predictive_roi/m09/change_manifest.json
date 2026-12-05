@@ -1,0 +1,118 @@
+{
+  "module": "M09",
+  "stage": "P4_conditional",
+  "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_version": "M00-CONTRACT-v1",
+  "dependencies": {
+    "Eigen": "3.4.0",
+    "OpenCV": "4.10.0",
+    "OpenVINO": "2024.6.0 CPU",
+    "fmt": "10.2.1",
+    "spdlog": "1.14.1",
+    "yaml-cpp": "0.8.0",
+    "compiler": "AppleClang 21.0.0.21000401",
+    "platform": "macOS arm64"
+  },
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/resolution.cpp",
+      "before_sha256": null,
+      "after_sha256": "e4c58d7590525dc155c879517b29f3263963d40b015ff2074a90128ddda0da4a",
+      "type": "new"
+    },
+    {
+      "path": "tasks/auto_aim/roi/async_binding.cpp",
+      "before_sha256": null,
+      "after_sha256": "a7764db87e12bdf5464a89331b231800af9b8d179be8421002d15a2b19e163e1",
+      "type": "new"
+    },
+    {
+      "path": "tasks/auto_aim/observation/localizer.cpp",
+      "before_sha256": null,
+      "after_sha256": "08d44aa586ed24a2b18e994ac449ab654b5ba70c61d86e421d5cbe64b7a964fb",
+      "type": "new"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/predictive_roi/implementation/m09/CMakeLists.txt",
+      "sha256": "dba04cc01cf8cc4cca0d684e8cee879f94ef0f1538aa59e41ce56b292152f8e4"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_resolution_tensor_decoder.cpp",
+      "sha256": "7e509898c3278fa6c5517014e8fcbbca129a27c03808982164033a1d08ba6314",
+      "acceptance_ids": [
+        "g4_resolution_missing_assets_disabled",
+        "g4_resolution_tensor_decoder_shapes"
+      ]
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_resolution_joint_pixels.cpp",
+      "sha256": "783bf7062007e25013c97fea47a8e43f19be221292146d0cea1913345b8be8ed",
+      "acceptance_ids": [
+        "g4_resolution_joint_pixels_hysteresis"
+      ]
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_async_frame_asset_binding.cpp",
+      "sha256": "0efa887aa097057249385cc6d889f2116dee2608e05dfedcd9fdb01a5ead82de",
+      "acceptance_ids": [
+        "g4_async_frame_asset_binding"
+      ]
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m09/m09_localizer_asset_and_budget_gate.cpp",
+      "sha256": "e685300bb639ea99a5bb33b38abc93384c82bbdb543a23ef31c5e5486ea4eca7",
+      "acceptance_ids": [
+        "g4_localizer_asset_and_budget_gate"
+      ]
+    }
+  ],
+  "patches": {
+    "build_integration": {
+      "path": "deliverables/predictive_roi/m09/patches/build-integration.patch",
+      "sha256": "450132a7b550cf2837fe9704fbf9df79c2341fe9eee2e6d3660e6037a25760ac",
+      "description": "Historical module-only patch; superseded by integration/frozen-v4-to-current.patch"
+    },
+    "interface": {
+      "path": "deliverables/predictive_roi/m09/patches/interface.patch",
+      "sha256": "5c014c8e11b93b329f97e2ea0c46b275d93f4943a06ab940fdf4b1f38ddfd1d3",
+      "description": "Public contract patch against the frozen V4 baseline; already applied in current tree"
+    }
+  },
+  "measured_with_real_assets": [
+    "assets/yolov5.xml compiled and warmed up on OpenVINO 2024.6 CPU, output [1,25200,22]",
+    "assets/yolo11.xml compiled and warmed up on OpenVINO 2024.6 CPU, output [1,50,8400]",
+    "zero-image inference decoded to 25200 / 8400 detections"
+  ],
+  "results": {
+    "date": "2026-12-04",
+    "configure_exit": 0,
+    "build_exit": 0,
+    "ctest_passed": 4,
+    "ctest_total": 4,
+    "sanitizer_selected_passed": 1,
+    "sanitizer_selected_total": 1,
+    "leak_detection": "disabled: unsupported on this macOS platform"
+  },
+  "unimplemented_or_unverified": [
+    "没有 320 输入的真实模型：档位选择用明确标注的合成 PreparedVariant 验证，未加载假模型",
+    "没有 8/9 值关键点局部模型：refine 只验证门控与未就绪时的保留行为，坐标恢复未被执行",
+    "未实现异步执行器，只实现结果绑定校验",
+    "无目标硬件延迟/切档耗时测量",
+    "macOS ARM 无法验证 Linux CAN/厂商 SDK/ROS2 整车链路"
+  ],
+  "integration_check": {
+    "path": "deliverables/predictive_roi/integration/INTEGRATION_CHECK.md",
+    "sha256": "9abb1d4bde48fbfaad29e09d90c8f924a9dad22b80485b683e0691b6e8f976cb",
+    "actual_full_runtime_link_exit": 0,
+    "central_passed": 106,
+    "central_skipped": 1,
+    "reviewer_probes_passed": 3,
+    "full_sp_vision_build": "unverified: Linux CAN/vendor SDK/ROS2 target unavailable"
+  },
+  "handoff": {
+    "path": "deliverables/predictive_roi/m09/HANDOFF.md",
+    "sha256": "3dce3f1cbe1f4e34f1799b9953e80751650181a41a297dca9d56bf1f04f2fe63"
+  }
+}

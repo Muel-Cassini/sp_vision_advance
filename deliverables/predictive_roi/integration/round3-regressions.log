@@ -1,0 +1,50 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 125
+    Start 125: sentry_entry_compile
+
+125: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/.deps/env/bin/cmake "--build" "/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review" "--target" "sentry_entry_compile"
+125: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration
+125: Test timeout computed to be: 10000000
+125: ninja: no work to do.
+1/2 Test #125: sentry_entry_compile .............   Passed    0.02 sec
+test 126
+    Start 126: round3_regressions
+
+126: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration/round3_regressions
+126: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25
+126: Test timeout computed to be: 10000000
+126: SHIPPED sentry.yaml startup_issues=0
+126: SHIPPED standard3.yaml startup_issues=0
+126: DUPLICATE: builder_rejected=1 batch_observations=0 state_written=0 found=0
+126: PROBABILITY: startup_issues=0 zero_residual_stats=1
+126:   .975 frame=1 kind=1 found=1
+126:   .975 frame=2 kind=3 found=1
+126: LOCALIZER: scheduler_reason=0 last_frame=2
+126: LEGACY: high_delay=0.2 snapshot=0 true_w=8 command=1 selected_yaw=-2.45099
+126: LEGACY: high_delay=0 snapshot=0 true_w=8 command=1 selected_yaw=2.20297
+126: CONVERGENCE: snapshot_converged=1 core_w=2.51 target_predict_w=2.51
+126: round3 159 checks 0 failures
+2/2 Test #126: round3_regressions ...............   Passed    0.15 sec
+
+The following tests passed:
+	sentry_entry_compile
+	round3_regressions
+
+100% tests passed, 0 tests failed out of 2
+
+Label Time Summary:
+compile             =   0.02 sec*proc (1 test)
+production_entry    =   0.02 sec*proc (1 test)
+production_path     =   0.15 sec*proc (1 test)
+regression          =   0.15 sec*proc (1 test)
+
+Total Test time (real) =   0.18 sec

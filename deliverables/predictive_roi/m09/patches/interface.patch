@@ -1,0 +1,22 @@
+--- a/tasks/auto_aim/roi/resolution.hpp
++++ b/tasks/auto_aim/roi/resolution.hpp
+@@ -9,6 +9,9 @@
+   std::string variant_key, model_path, semantic_weights_key, output_layout_key;
+   core::ObservationDefinition definition;
+   ImageSize input_size;
++  // Existing v5/v11 four-point adapter IDs. Alternative mappings require a
++  // separately implemented decoder; equal tensor shape does not authorize them.
++  std::array<core::GeometryPointId, 4> physical_point_ids{0, 1, 2, 3};
+ };
+ struct PreparedVariant
+ {
+@@ -32,6 +35,9 @@
+   std::string active_variant_key;
+   std::optional<TimePoint> last_switch_time;
+   std::uint64_t target_generation = 0;
++  // 记录该档位是在哪条流上选的。换流后旧档位/滞回必须作废；
++  // 0 表示没有历史身份，不允许保持或滞回。
++  std::uint64_t stream_epoch = 0;
+ };
+ struct ResolutionEvidence
+ {

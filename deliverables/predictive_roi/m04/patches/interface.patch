@@ -1,0 +1,5 @@
+# [M04] 本模块未修改任何公共头文件。
+#
+# 说明：solver.hpp 已声明 solve_observations_checked / legacy_reference_geometry /
+# reproject_armor_checked 三个方法（框架阶段），core/geometry.hpp 与
+# observation/association.hpp 也已声明全部所需自由函数。本模块只补齐实现。

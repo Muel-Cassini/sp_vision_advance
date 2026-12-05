@@ -7,12 +7,14 @@
 #include <unordered_map>
 
 #include "detection.hpp"
-#include "io/camera.hpp"
+
 #include "io/command.hpp"
-#include "io/usbcamera/usbcamera.hpp"
+
 #include "tasks/auto_aim/armor.hpp"
 #include "tasks/auto_aim/target.hpp"
 #include "tasks/auto_aim/yolo.hpp"
+
+namespace io { class Camera; class USBCamera; }
 
 namespace omniperception
 {
@@ -56,7 +58,6 @@ private:
   int count_;
 
   auto_aim::Color enemy_color_;
-  auto_aim::YOLO detector_;
   std::vector<auto_aim::ArmorName> invincible_armor_;  //无敌状态机器人编号,英雄为1，哨兵为6
 
   // 定义ArmorName到ArmorPriority的映射类型

@@ -1,0 +1,11 @@
+EXPLICIT_POINT_MISMATCH refined_corner=(437.500000,306.857143) authoritative_point=(437.500000,306.857143) quality_origin= new_weights=audit_localizer
+PROCESSOR_GEOMETRY corner_mean=(1000.000000,450.000000) armor_center=(1000.000000,450.000000) normalized=(0.500000,0.450000) box=(438,307,1125,286) localizer_count=1
+QUALITY_PROVENANCE weights=audit_localizer network=64x64 crop=1500x501 actual_localizer=64x64
+LOCALIZER_NOISE size=64 bound=1 calibrated=1 geometry=synthetic_small_v1 fallback=
+LOCALIZER_NOISE size=640 bound=0 calibrated=0 geometry=synthetic_small_v1 fallback=pose_has_no_calibration_key
+UPSTREAM_REPLAY_FOUND state=temp_lost visible_class=four tracked_class=three found=0 target_was_observed=0
+PROVENANCE_CASE case=valid batch_frame=2 own_frame=2 record_frame=2 own_network=64 recorded_network=64 calibrated=1 committed=1 found=1 expected_calibrated=1
+PROVENANCE_CASE case=stale_frame batch_frame=2 own_frame=1 record_frame=1 own_network=64 recorded_network=64 calibrated=0 committed=1 found=1 expected_calibrated=0
+PROVENANCE_CASE case=invalid_crop batch_frame=2 own_frame=2 record_frame=2 own_network=64 recorded_network=64 calibrated=0 committed=1 found=1 expected_calibrated=0
+PROVENANCE_CASE case=stale_same_size batch_frame=2 own_frame=1 record_frame=1 own_network=640 recorded_network=640 calibrated=0 committed=1 found=1 expected_calibrated=0
+PROVENANCE_ASSERTIONS checks=4 failures=0

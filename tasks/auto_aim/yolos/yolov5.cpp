@@ -5,11 +5,32 @@
 
 #include <filesystem>
 
+#include "tasks/auto_aim/roi/network.hpp"
 #include "tools/img_tools.hpp"
 #include "tools/logger.hpp"
 
 namespace auto_aim
 {
+namespace
+{
+// 原图坐标的四点，供不带 offset 语义的构造使用。
+std::vector<cv::Point2f> roi_keypoints(const roi::ImageDetection & detection)
+{
+  std::vector<cv::Point2f> keypoints;
+  keypoints.reserve(4);
+  for (const auto & c : detection.geometry.corners) {
+    keypoints.emplace_back(static_cast<float>(c.x), static_cast<float>(c.y));
+  }
+  return keypoints;
+}
+
+cv::Rect roi_box(const roi::ImageDetection & detection)
+{
+  const auto & b = detection.geometry.box;
+  return cv::Rect(cvRound(b.x), cvRound(b.y), cvRound(b.width), cvRound(b.height));
+}
+}  // namespace
+
 YOLOV5::YOLOV5(const std::string & config_path, bool debug)
 : debug_(debug), detector_(config_path, false)
 {
@@ -247,7 +268,9 @@ void YOLOV5::draw_detections(
 void YOLOV5::save(const Armor & armor) const
 {
   auto file_name = fmt::format("{:%Y-%m-%d_%H-%M-%S}", std::chrono::system_clock::now());
-  auto img_path = fmt::format("{}/{}_{}.jpg", save_path_, armor.name, file_name);
+  // fmt 10 不再隐式格式化枚举，显式取名字表中的字符串。
+  auto img_path = fmt::format(
+    "{}/{}_{}.jpg", save_path_, ARMOR_NAMES[static_cast<std::size_t>(armor.name)], file_name);
   cv::imwrite(img_path, tmp_img_);
 }
 
@@ -263,6 +286,104 @@ std::list<Armor> YOLOV5::postprocess(
   double scale, cv::Mat & output, const cv::Mat & bgr_img, int frame_count)
 {
   return parse(scale, output, bgr_img, frame_count);
+}
+
+roi::NetworkDetections YOLOV5::infer_and_decode_frame(const roi::PreparedNetworkInput & input)
+{
+  // 输入已由 prepare_network_input 缩放并补边到 640x640；此处不再裁切或第二次缩放。
+  const auto & network_image = *input.bgr_u8_network_image;
+  if (network_image.empty()) return roi::NetworkDetections{input.transform.key};
+
+  ov::Tensor input_tensor(
+    ov::element::u8, {1, 640, 640, 3}, const_cast<unsigned char *>(network_image.data));
+
+  auto infer_request = compiled_model_.create_infer_request();
+  infer_request.set_input_tensor(input_tensor);
+  infer_request.infer();
+
+  auto output_tensor = infer_request.get_output_tensor();
+  auto output_shape = output_tensor.get_shape();
+  // 真实输出为 [1, 25200, 22]；按行解释，行数即 anchor 数。
+  cv::Mat output(
+    static_cast<int>(output_shape[1]), static_cast<int>(output_shape[2]), CV_32F,
+    output_tensor.data());
+
+  auto decoded = roi::decode_yolov5_output(output, input.transform.key);
+  decoded.definition.weights_key = model_path_;
+  decoded.definition.keypoint_definition_key = "yolov5_four_keypoints_v1";
+  return decoded;
+}
+
+std::list<Armor> YOLOV5::finish_frame_armors(
+  const roi::ImageDetections & detections, const cv::Mat & original_image,
+  observation::CornerRefinementPolicy refinement)
+{
+  // 角点已在原图坐标；使用原尺寸归一化，绝不叠加一次 use_roi_ 的 offset_。
+  std::list<Armor> armors;
+  for (const auto & detection : roi::filter_image_detections(
+         detections, score_threshold_, nms_threshold_).detections) {
+    const auto keypoints = roi_keypoints(detection);
+    Armor armor(
+      detection.classes.color_id, detection.classes.number_id,
+      static_cast<float>(detection.confidence), roi_box(detection), keypoints,
+      cv::Point2f(0, 0));  // 坐标已恢复，禁止二次平移
+
+    if (!check_name(armor)) continue;
+    if (!check_type(armor)) continue;
+
+    // legacy_lightbar 才执行真实灯条修正；detector_only 保持网络真实点。
+    if (refinement == observation::CornerRefinementPolicy::legacy_lightbar) {
+      auto probe = armor;
+      if (detector_.detect(probe, original_image)) armor = probe;
+    }
+
+    armor.center_norm = get_center_norm(original_image, armor.center);
+    armor.observation_id = detection.id;
+    armors.push_back(std::move(armor));
+  }
+  return armors;
+}
+
+roi::DetectionFrame YOLOV5::detect_frame(
+  const cv::Mat & original_image, const roi::FrameContext & frame,
+  const roi::DetectionPlan & plan, observation::CornerRefinementPolicy refinement)
+{
+  roi::DetectionFrame result;
+  result.key = frame.key;
+
+  const auto prepared = roi::prepare_network_input(original_image, frame, plan);
+  if (!prepared.input.has_value()) {
+    result.reason = prepared.reason;
+    result.executed_mode = roi::DetectionMode::skip;
+    return result;
+  }
+
+  // 一次推理，一次恢复。
+  result.inference_count = 1;
+  result.executed_mode = plan.mode;
+  result.transform = prepared.input->transform;
+
+  const auto decoded = infer_and_decode_frame(*prepared.input);
+
+  // 只恢复一次：此后全部为原图坐标。
+  const auto restored = roi::restore_to_original(decoded, prepared.input->transform);
+  if (!restored.detections.has_value()) {
+    result.reason = restored.reason;
+    return result;
+  }
+
+  // evidence 保留恢复后的原图证据（含原始角点与类别），armors 是最终几何。
+  result.evidence = restored.detections;
+  result.coordinates = roi::CoordinateStatus::original_image;
+  result.armors = finish_frame_armors(*restored.detections, original_image, refinement);
+  auto & evidence = result.evidence->detections;
+  evidence.erase(std::remove_if(evidence.begin(), evidence.end(), [&](const auto & detection) {
+    return std::none_of(result.armors.begin(), result.armors.end(), [&](const auto & armor) {
+      return armor.observation_id && *armor.observation_id == detection.id;
+    });
+  }), evidence.end());
+  result.reason = roi::Reason::none;
+  return result;
 }
 
 }  // namespace auto_aim

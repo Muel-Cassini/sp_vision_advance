@@ -1,0 +1,18 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -50,6 +50,14 @@ add_library(auto_aim OBJECT
+     roi/debug.cpp
+     data/session.cpp
+     evaluation/replay.cpp
++    # [predictive ROI / M06] 只读快照/预测、候选投影与裁剪、逐帧调度、单路径编排、
++    # 控制门控。frame_processor.cpp 需要 M07 的 DebugRecord 才能编译。
++    roi/snapshot.cpp
++    roi/predictor.cpp
++    roi/scheduler.cpp
++    roi/pipeline.cpp
++    runtime/control.cpp
++    runtime/frame_processor.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

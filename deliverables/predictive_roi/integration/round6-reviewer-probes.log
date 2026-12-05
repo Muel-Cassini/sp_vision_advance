@@ -1,0 +1,6 @@
+OUTPOST speed=8 yaw=0.251 expected=0.251 final_w=2.51
+OUTPOST speed=-8 yaw=-0.251 expected=-0.251 final_w=-2.51
+LOST_RECOVERY state=detecting commit=1 found=1 estimate=four generation=2
+CALIBRATED_PRODUCTION decisions=1 used=1 reason=
+UNBOUNDED_COMPATIBILITY quality=1 bound=0 update=0 crop=0
+round6: 12 checks 0 failures

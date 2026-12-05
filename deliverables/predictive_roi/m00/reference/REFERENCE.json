@@ -1,0 +1,16 @@
+{
+  "purpose": "D-5：U 基线独立可复现参考；C 修复后不得声称 U 不变，需与本参考比对。",
+  "git_head": "bd9f5e798fa3c6dd3b483ae6627796afb41c608d",
+  "files": {
+    "aimer_upstream_reference.cpp.txt": {
+      "source_path": "tasks/auto_aim/aimer.cpp",
+      "sha256": "263bad3e110fab7adfe469181781bc856d36bd5e07aef635875eff112f017678",
+      "matches_working_tree": true
+    },
+    "target_upstream_reference.cpp.txt": {
+      "source_path": "tasks/auto_aim/target.cpp",
+      "sha256": "bda1ca30d70250bbf51b710f4d5583cf7bc641ef075454c705e1be62f6922eba",
+      "matches_working_tree": true
+    }
+  }
+}

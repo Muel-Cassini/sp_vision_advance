@@ -7,6 +7,21 @@
 
 namespace auto_aim
 {
+namespace
+{
+// 将 ARMOR_NAMES 中的字符串键转回枚举；未知键返回 not_armor。
+// 用于把 corrected_model_ 的只读描述还原成 Target 的展示字段，
+// 不作为任何几何/类别判定依据。
+ArmorName armor_name_from_key(const std::string & key)
+{
+  for (std::size_t i = 0; i < ARMOR_NAMES.size(); ++i) {
+    if (ARMOR_NAMES[i] == key) return static_cast<ArmorName>(i);
+  }
+  return ArmorName::not_armor;
+}
+}  // namespace
+
+
 Target::Target(
   const Armor & armor, std::chrono::steady_clock::time_point t, double radius, int armor_num,
   Eigen::VectorXd P0_dig)
@@ -74,65 +89,38 @@ void Target::predict(std::chrono::steady_clock::time_point t)
 
 void Target::predict(double dt)
 {
-  // 状态转移矩阵
-  // clang-format off
-  Eigen::MatrixXd F{
-    {1, dt,  0,  0,  0,  0,  0,  0,  0,  0,  0},
-    {0,  1,  0,  0,  0,  0,  0,  0,  0,  0,  0},
-    {0,  0,  1, dt,  0,  0,  0,  0,  0,  0,  0},
-    {0,  0,  0,  1,  0,  0,  0,  0,  0,  0,  0},
-    {0,  0,  0,  0,  1, dt,  0,  0,  0,  0,  0},
-    {0,  0,  0,  0,  0,  1,  0,  0,  0,  0,  0},
-    {0,  0,  0,  0,  0,  0,  1, dt,  0,  0,  0},
-    {0,  0,  0,  0,  0,  0,  0,  1,  0,  0,  0},
-    {0,  0,  0,  0,  0,  0,  0,  0,  1,  0,  0},
-    {0,  0,  0,  0,  0,  0,  0,  0,  0,  1,  0},
-    {0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  1}
-  };
-  // clang-format on
+  // [M01] U 原路径改为复用 core::propagate_raw —— 全工程唯一一份 F/Q/前哨站方程。
+  // 语义逐项保持与原实现一致：
+  //   - Q 的 Piecewise White Noise 参数（outpost v1=10/v2=0.1，其它 v1=100/v2=400）；
+  //   - 前哨站转速约束 |w|>2 -> ±2.51，且仅在 convergened() 为真时生效；
+  //   - yaw 在传播后 limit_rad；
+  //   - P = F P F^T + Q。
+  // 与原实现的唯一差异是求和顺序来自显式循环而非 Eigen 乘法，
+  // 由 m01_shared_propagation_equivalence 证明二者数值一致。
 
-  // Piecewise White Noise Model
-  // https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python/blob/master/07-Kalman-Filter-Math.ipynb
-  double v1, v2;
-  if (name == ArmorName::outpost) {
-    v1 = 10;   // 前哨站加速度方差
-    v2 = 0.1;  // 前哨站角加速度方差
+  // 原实现在 dt<0 时不做检查（U 行为保持）；这里同样不引入新的拒绝路径。
+  core::ModelRules rules;
+  if (corrected_model_) {
+    rules = corrected_model_->rules;
+    rules.converged = convergence_ready();
   } else {
-    v1 = 100;  // 加速度方差
-    v2 = 400;  // 角加速度方差
+    rules.kind = (name == ArmorName::outpost) ? core::ModelKind::outpost : core::ModelKind::normal;
+    rules.converged = this->convergened(); // retain legacy mutation timing
   }
-  auto a = dt * dt * dt * dt / 4;
-  auto b = dt * dt * dt / 2;
-  auto c = dt * dt;
-  // 预测过程噪声偏差的方差
-  // clang-format off
-  Eigen::MatrixXd Q{
-    {a * v1, b * v1,      0,      0,      0,      0,      0,      0, 0, 0, 0},
-    {b * v1, c * v1,      0,      0,      0,      0,      0,      0, 0, 0, 0},
-    {     0,      0, a * v1, b * v1,      0,      0,      0,      0, 0, 0, 0},
-    {     0,      0, b * v1, c * v1,      0,      0,      0,      0, 0, 0, 0},
-    {     0,      0,      0,      0, a * v1, b * v1,      0,      0, 0, 0, 0},
-    {     0,      0,      0,      0, b * v1, c * v1,      0,      0, 0, 0, 0},
-    {     0,      0,      0,      0,      0,      0, a * v2, b * v2, 0, 0, 0},
-    {     0,      0,      0,      0,      0,      0, b * v2, c * v2, 0, 0, 0},
-    {     0,      0,      0,      0,      0,      0,      0,      0, 0, 0, 0},
-    {     0,      0,      0,      0,      0,      0,      0,      0, 0, 0, 0},
-    {     0,      0,      0,      0,      0,      0,      0,      0, 0, 0, 0}
-  };
-  // clang-format on
 
-  // 防止夹角求和出现异常值
-  auto f = [&](const Eigen::VectorXd & x) -> Eigen::VectorXd {
-    Eigen::VectorXd x_prior = F * x;
-    x_prior[6] = tools::limit_rad(x_prior[6]);
-    return x_prior;
-  };
+  core::StateVector values{};
+  for (int i = 0; i < 11; ++i) values[static_cast<std::size_t>(i)] = ekf_.x[i];
 
-  // 前哨站转速特判
-  if (this->convergened() && this->name == ArmorName::outpost && std::abs(this->ekf_.x[7]) > 2)
-    this->ekf_.x[7] = this->ekf_.x[7] > 0 ? 2.51 : -2.51;
+  core::StateCovariance covariance{};
+  for (int i = 0; i < 11; ++i)
+    for (int j = 0; j < 11; ++j) covariance[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)] = ekf_.P(i, j);
 
-  ekf_.predict(F, Q, f);
+  const core::PropagationKernel kernel = core::propagate_raw(values, covariance, dt, rules);
+
+  for (int i = 0; i < 11; ++i) ekf_.x[i] = kernel.mean[static_cast<std::size_t>(i)];
+  for (int i = 0; i < 11; ++i)
+    for (int j = 0; j < 11; ++j)
+      ekf_.P(i, j) = kernel.covariance[static_cast<std::size_t>(i)][static_cast<std::size_t>(j)];
 }
 
 void Target::update(const Armor & armor)
@@ -188,15 +176,20 @@ void Target::update_ypda(const Armor & armor, int id)
 {
   //观测jacobi
   Eigen::MatrixXd H = h_jacobian(ekf_.x, id);
-  // Eigen::VectorXd R_dig{{4e-3, 4e-3, 1, 9e-2}};
-  auto center_yaw = std::atan2(armor.xyz_in_world[1], armor.xyz_in_world[0]);
-  auto delta_angle = tools::limit_rad(armor.ypr_in_world[0] - center_yaw);
-  Eigen::VectorXd R_dig{
-    {4e-3, 4e-3, log(std::abs(delta_angle) + 1) + 1,
-     log(std::abs(armor.ypd_in_world[2]) + 1) / 200 + 9e-2}};
+  // 原几何 R 只能有一份实现：观测层/关联/后验与这里的旧更新路径共用
+  // observation::legacy_geometry_R。世界系方位角仍由 Solver 写入
+  // measurement[0]（ypd_in_world[0] 即 atan2(world.y, world.x)），
+  // 不能另写一份相机系公式导致 U/C/R 漂移。
+  observation::PoseHypothesis legacy_pose;
+  legacy_pose.measurement = {
+    armor.ypd_in_world[0], armor.ypd_in_world[1], armor.ypd_in_world[2],
+    armor.ypr_in_world[0]};
+  const observation::Covariance4 legacy_R =
+    observation::legacy_geometry_R(legacy_pose);
 
-  //测量过程噪声偏差的方差
-  Eigen::MatrixXd R = R_dig.asDiagonal();
+  Eigen::MatrixXd R(4, 4);
+  for (int i = 0; i < 4; ++i)
+    for (int j = 0; j < 4; ++j) R(i, j) = legacy_R[i][j];
 
   // 定义非线性转换函数h: x -> z
   auto h = [&](const Eigen::VectorXd & x) -> Eigen::Vector4d {
@@ -249,17 +242,15 @@ bool Target::diverged() const
   return true;
 }
 
+bool Target::convergence_ready() const
+{
+  const int threshold = name == ArmorName::outpost ? 10 : 3;
+  return is_converged_ || (update_count_ > threshold && !diverged());
+}
+
 bool Target::convergened()
 {
-  if (this->name != ArmorName::outpost && update_count_ > 3 && !this->diverged()) {
-    is_converged_ = true;
-  }
-
-  //前哨站特殊判断
-  if (this->name == ArmorName::outpost && update_count_ > 10 && !this->diverged()) {
-    is_converged_ = true;
-  }
-
+  is_converged_ = convergence_ready();
   return is_converged_;
 }
 
@@ -316,6 +307,209 @@ Eigen::MatrixXd Target::h_jacobian(const Eigen::VectorXd & x, int id) const
   return H_armor_ypda * H_armor_xyza;
 }
 
+// ===========================================================================
+// [M01] 值快照导出与账本读取
+// ===========================================================================
+std::optional<core::KinematicState> Target::motion_state() const
+{
+  if (ekf_.x.size() != static_cast<int>(core::state_dimension)) return std::nullopt;
+  core::KinematicState state;
+  for (std::size_t i=0; i<core::state_dimension; ++i) {
+    if (!std::isfinite(ekf_.x[i])) return std::nullopt;
+    state.values[i] = ekf_.x[i];
+  }
+  return state;
+}
+
+core::EstimateResult Target::kinematic_snapshot() const
+{
+  core::EstimateResult result;
+
+  // 快照必须来自**实际存在**的正式状态：没有 11 维状态就不导出，
+  // 不用 isinit 字段猜测。ekf_.x 尺寸为 0 表示从未初始化。
+  if (ekf_.x.size() != static_cast<int>(core::state_dimension)) {
+    result.reason = core::EstimateFailure::uninitialized;
+    return result;
+  }
+
+  core::EstimateSnapshot snapshot;
+
+  // 1. 唯一的 x 值拷贝（不共享 EKF 内部缓冲）。
+  for (std::size_t i = 0; i < core::state_dimension; ++i)
+    snapshot.mean.values[i] = ekf_.x[static_cast<int>(i)];
+  for (std::size_t i = 0; i < core::state_dimension; ++i)
+    for (std::size_t j = 0; j < core::state_dimension; ++j)
+      snapshot.covariance[i][j] = ekf_.P(static_cast<int>(i), static_cast<int>(j));
+
+  // 2. 元数据来自产生正式状态的账本，不从当前配置猜（提示词要求 4）。
+  snapshot.source_frame = corrected_ledger_.cursor.last_committed_frame.value_or(core::FrameKey{});
+  snapshot.state_time = t_;
+  snapshot.last_accepted_observation_time =
+    corrected_ledger_.last_accepted_observation_time.value_or(core::TimePoint{});
+  snapshot.target_generation = corrected_ledger_.cursor.target_generation;
+  snapshot.state_revision = corrected_ledger_.cursor.state_revision;
+  snapshot.calibration_key = corrected_ledger_.calibration_key;
+  snapshot.initialization = initialization_;
+
+  // 3. 模型描述来自生成正式状态的 corrected_model_；
+  //    若尚未建立（例如沿用了原构造路径），则按 name/armor_num_ 导出**只读**描述，
+  //    并明确标记 rules.kind，绝不声明为 confirmed 的几何。
+  if (corrected_model_.has_value()) {
+    snapshot.model = *corrected_model_;
+    snapshot.model.rules.converged = convergence_ready();
+  } else {
+    snapshot.model.armor_count = static_cast<std::size_t>(armor_num_);
+    snapshot.model.rules.kind =
+      (name == ArmorName::outpost) ? core::ModelKind::outpost : core::ModelKind::normal;
+    snapshot.model.armor_name = ARMOR_NAMES[static_cast<std::size_t>(name)];
+  }
+
+  result.reason = core::validate_estimate(snapshot);
+  if (result.reason == core::EstimateFailure::none) result.estimate = snapshot;
+  return result;
+}
+
+int Target::armor_count() const { return armor_num_; }
+
+core::CommitCursor Target::commit_cursor() const { return corrected_ledger_.cursor; }
+
 bool Target::checkinit() { return isinit; }
+
+
+// ===========================================================================
+// [M01] corrected 正式提交：初始化与重置
+// 真正的写入必须"先构造完整下一状态，再原子替换"，失败不得部分写回（D-4）。
+// commit_associated_frame（测量更新）依赖 M05 的 apply_accepted_observations，
+// 单独放在 target_transactions.cpp。
+// ===========================================================================
+core::CommitReceipt Target::commit_initial_estimate(
+  const observation::InitializationCandidate & candidate)
+{
+  core::CommitReceipt receipt;
+  receipt.key = candidate.transaction.key;
+  receipt.kind = core::CommitKind::initialization;
+
+  // 1. 先校验上下文与候选；任何失败都直接返回，不触碰任何成员。
+  const core::CommitFailure failure = core::validate_commit_candidate(
+    corrected_ledger_, candidate.transaction, candidate.estimate);
+  if (failure != core::CommitFailure::none) {
+    receipt.failure = failure;
+    receipt.state_written = false;
+    receipt.resulting_cursor = corrected_ledger_.cursor;
+    return receipt;
+  }
+
+  // 2. 初始化消费的观测必须恰好一次且非空（契约 9）。
+  if (candidate.consumed_observation_ids.empty()) {
+    receipt.failure = core::CommitFailure::invalid_candidate;
+    receipt.state_written = false;
+    receipt.resulting_cursor = corrected_ledger_.cursor;
+    return receipt;
+  }
+
+  // 3. 在局部副本上完成全部计算，确认无误后再一次性替换。
+  const core::EstimateSnapshot & estimate = candidate.estimate;
+
+  // 新代次：初始化开启新目标身份（D-3 层 B）。
+  core::CommitCursor next_cursor;
+  next_cursor.target_generation = corrected_ledger_.cursor.target_generation + 1;
+  next_cursor.state_revision = corrected_ledger_.cursor.state_revision + 1;
+  next_cursor.last_committed_frame = candidate.transaction.key;
+
+  // 4. 原子替换。
+  // 注意：默认构造的 Target 里 ekf_.x / ekf_.P 是**空**向量/矩阵
+  // （ExtendedKalmanFilter() = default）。必须先按 11 维建立存储，
+  // 否则下面的下标写入是越界访问（曾导致 segfault）。
+  Eigen::VectorXd next_x(static_cast<int>(core::state_dimension));
+  Eigen::MatrixXd next_P(
+    static_cast<int>(core::state_dimension), static_cast<int>(core::state_dimension));
+  for (std::size_t i = 0; i < core::state_dimension; ++i)
+    next_x[static_cast<int>(i)] = estimate.mean.values[i];
+  for (std::size_t i = 0; i < core::state_dimension; ++i)
+    for (std::size_t j = 0; j < core::state_dimension; ++j)
+      next_P(static_cast<int>(i), static_cast<int>(j)) = estimate.covariance[i][j];
+
+  ekf_.x = next_x;
+  ekf_.P = next_P;
+
+  corrected_model_ = estimate.model;
+  // New identity owns new convergence/switch history. Clear these only after
+  // the entire initialization candidate has passed validation.
+  is_converged_ = false;
+  corrected_model_->rules.converged = false;
+  is_switch_ = false;
+  switch_count_ = 0;
+  update_count_ = 0;
+  last_id = 0;
+  jumped = false;
+  t_ = candidate.transaction.image_time;
+  initialization_ = core::Initialization::valid;
+  name = armor_name_from_key(corrected_model_->armor_name);
+  armor_type = corrected_model_->armor_type == "big" ? ArmorType::big : ArmorType::small;
+  armor_num_ = static_cast<int>(corrected_model_->armor_count);
+  isinit = true;
+
+  corrected_ledger_.cursor = next_cursor;
+  corrected_ledger_.last_accepted_observation_time = candidate.transaction.image_time;
+  if (!candidate.transaction.calibration_key.empty())
+    corrected_ledger_.calibration_key = candidate.transaction.calibration_key;
+
+  receipt.state_written = true;
+  receipt.failure = core::CommitFailure::none;
+  receipt.resulting_cursor = next_cursor;
+  receipt.consumed_observation_ids = candidate.consumed_observation_ids;
+  receipt.last_accepted_observation_time = candidate.transaction.image_time;
+  return receipt;
+}
+
+core::CommitReceipt Target::reset_corrected_estimate(
+  const core::FrameCommitContext & transaction)
+{
+  core::CommitReceipt receipt;
+  receipt.key = transaction.key;
+
+  core::FrameCommitContext context = transaction;
+  context.kind = core::CommitKind::reset;
+
+  const core::CommitFailure failure = core::validate_commit_context(corrected_ledger_, context);
+  if (failure != core::CommitFailure::none) {
+    receipt.kind = core::CommitKind::reset;
+    receipt.failure = failure;
+    receipt.state_written = false;
+    receipt.resulting_cursor = corrected_ledger_.cursor;
+    return receipt;
+  }
+
+  // 重置：清空状态并把代次推进到新一代（旧 prior 立即失效）。
+  core::CommitCursor next_cursor;
+  next_cursor.target_generation = corrected_ledger_.cursor.target_generation + 1;
+  next_cursor.state_revision = corrected_ledger_.cursor.state_revision + 1;
+  next_cursor.last_committed_frame = transaction.key;
+
+  ekf_.x = Eigen::VectorXd{};
+  ekf_.P = Eigen::MatrixXd{};
+  corrected_model_.reset();
+  initialization_ = core::Initialization::uninitialized;
+  isinit = false;
+  is_converged_ = false;
+  is_switch_ = false;
+  switch_count_ = 0;
+  update_count_ = 0;
+  last_id = 0;
+  jumped = false;
+  t_ = transaction.image_time;
+
+  corrected_ledger_.cursor = next_cursor;
+  // The reset was validated against the old asset; an empty state owns no
+  // calibration. The next initialization binds its new asset atomically.
+  corrected_ledger_.calibration_key.clear();
+  corrected_ledger_.last_accepted_observation_time.reset();
+
+  receipt.kind = core::CommitKind::reset;
+  receipt.state_written = true;
+  receipt.failure = core::CommitFailure::none;
+  receipt.resulting_cursor = next_cursor;
+  return receipt;
+}
 
 }  // namespace auto_aim

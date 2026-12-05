@@ -86,6 +86,7 @@ void MindVision::open()
   CameraPlay(handle_);
 
   // 取图线程
+  delivery.begin_stream();
   capture_thread_ = std::thread{[this] {
     tSdkFrameHead head;
     BYTE * raw;
@@ -108,7 +109,7 @@ void MindVision::open()
       CameraImageProcess(handle_, raw, img.data, &head);
       CameraReleaseImageBuffer(handle_, raw);
 
-      queue_.push({img, timestamp});
+      if (!delivery.publish(img, timestamp)) queue_.push({img, timestamp});
     }
   }};
 

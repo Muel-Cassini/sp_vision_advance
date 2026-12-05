@@ -6,8 +6,30 @@
 
 namespace auto_aim
 {
+namespace
+{
+// 原实现有多个构造函数未初始化全部成员，默认构造的 Armor 成员是未定义值，
+// 下游读取（如 duplicated/side_ratio/yaw_raw）属于未定义行为。
+// 这里统一给出确定性初值；不改变任何已显式赋值的字段，也不改变原算法。
+void init_armor_defaults(Armor & armor)
+{
+  armor.observation_id.reset();
+  armor.ratio = 0;
+  armor.side_ratio = 0;
+  armor.rectangular_error = 0;
+  armor.priority = ArmorPriority::first;
+  armor.duplicated = false;
+  armor.xyz_in_gimbal.setZero();
+  armor.xyz_in_world.setZero();
+  armor.ypr_in_gimbal.setZero();
+  armor.ypr_in_world.setZero();
+  armor.ypd_in_world.setZero();
+  armor.yaw_raw = 0;
+}
+}  // namespace
+
 Lightbar::Lightbar(const cv::RotatedRect & rotated_rect, std::size_t id)
-: id(id), rotated_rect(rotated_rect)
+: id(id), angle(0), angle_error(0), length(0), width(0), ratio(0), rotated_rect(rotated_rect)
 {
   std::vector<cv::Point2f> corners(4);
   rotated_rect.points(&corners[0]);
@@ -34,6 +56,7 @@ Lightbar::Lightbar(const cv::RotatedRect & rotated_rect, std::size_t id)
 Armor::Armor(const Lightbar & left, const Lightbar & right)
 : left(left), right(right), duplicated(false)
 {
+  init_armor_defaults(*this);
   color = left.color;
   center = (left.center + right.center) / 2;
 
@@ -60,6 +83,7 @@ Armor::Armor(
   int class_id, float confidence, const cv::Rect & box, std::vector<cv::Point2f> armor_keypoints)
 : class_id(class_id), confidence(confidence), box(box), points(armor_keypoints)
 {
+  init_armor_defaults(*this);
   center = (armor_keypoints[0] + armor_keypoints[1] + armor_keypoints[2] + armor_keypoints[3]) / 4;
   auto left_width = cv::norm(armor_keypoints[0] - armor_keypoints[3]);
   auto right_width = cv::norm(armor_keypoints[1] - armor_keypoints[2]);
@@ -102,6 +126,7 @@ Armor::Armor(
   cv::Point2f offset)
 : class_id(class_id), confidence(confidence), box(box), points(armor_keypoints)
 {
+  init_armor_defaults(*this);
   std::transform(
     armor_keypoints.begin(), armor_keypoints.end(), armor_keypoints.begin(),
     [&offset](const cv::Point2f & point) { return point + offset; });
@@ -150,6 +175,8 @@ Armor::Armor(
   std::vector<cv::Point2f> armor_keypoints)
 : confidence(confidence), box(box), points(armor_keypoints)
 {
+  init_armor_defaults(*this);
+  class_id = -1;
   center = (armor_keypoints[0] + armor_keypoints[1] + armor_keypoints[2] + armor_keypoints[3]) / 4;
   auto left_width = cv::norm(armor_keypoints[0] - armor_keypoints[3]);
   auto right_width = cv::norm(armor_keypoints[1] - armor_keypoints[2]);
@@ -185,6 +212,8 @@ Armor::Armor(
   std::vector<cv::Point2f> armor_keypoints, cv::Point2f offset)
 : confidence(confidence), box(box), points(armor_keypoints)
 {
+  init_armor_defaults(*this);
+  class_id = -1;
   std::transform(
     armor_keypoints.begin(), armor_keypoints.end(), armor_keypoints.begin(),
     [&offset](const cv::Point2f & point) { return point + offset; });

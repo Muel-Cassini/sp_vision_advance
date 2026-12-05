@@ -1,4 +1,6 @@
 #include "ros2.hpp"
+#include "publish2nav.hpp"
+#include "subscribe2nav.hpp"
 namespace io
 {
 ROS2::ROS2()

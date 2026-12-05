@@ -1,0 +1,21 @@
+# 本机开发依赖，隔离安装；不提供 Linux SocketCAN 或厂商 Linux 相机 SDK。
+name: sp-vision-macos-arm64
+channels:
+  - conda-forge
+dependencies:
+  - cmake=3.31.*
+  - ninja
+  - pkg-config
+  - libopencv=4.10.*
+  - eigen=3.4.*
+  - fmt=10.*
+  - spdlog=1.14.*
+  - yaml-cpp=0.8.*
+  - nlohmann_json=3.*
+  - libusb=1.0.*
+  - ceres-solver=2.2.*
+  - libopenvino=2024.6.0
+  - libopenvino-dev=2024.6.0
+  - libopenvino-arm-cpu-plugin=2024.6.0
+  - libopenvino-ir-frontend=2024.6.0
+  - libopenvino-onnx-frontend=2024.6.0

@@ -1,0 +1,33 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 131
+    Start 131: round7_regressions
+
+131: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration/round7_regressions
+131: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25
+131: Test timeout computed to be: 10000000
+131: SKIPPED_RECOVERY skipped=1 reason=4 recovery_permitted=0
+131: LOCALIZER inference=1 rejected=0
+131: LOCALIZER_RESTORE actual_y=593.1428571429 expected_y=593.1428571429 error_px=0.0000000000
+131: EDGE_MIN_CROP valid=1 size=64x69 configured=64x64
+131: review round7: 148 assertions, 0 failures
+1/1 Test #131: round7_regressions ...............   Passed    1.07 sec
+
+The following tests passed:
+	round7_regressions
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+production_path    =   1.07 sec*proc (1 test)
+regression         =   1.07 sec*proc (1 test)
+
+Total Test time (real) =   1.07 sec

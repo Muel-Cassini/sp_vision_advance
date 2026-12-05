@@ -1,0 +1,216 @@
+{
+  "module": "M06",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：ROI 运行时控制与逐帧单路径编排",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/snapshot.cpp",
+      "status": "added",
+      "purpose": "先验有效性检查与只读纯预测"
+    },
+    {
+      "path": "tasks/auto_aim/roi/predictor.cpp",
+      "status": "added",
+      "purpose": "候选装甲投影与支撑区域并集包围盒"
+    },
+    {
+      "path": "tasks/auto_aim/roi/scheduler.cpp",
+      "status": "added",
+      "purpose": "检测计划决策与反馈校验"
+    },
+    {
+      "path": "tasks/auto_aim/roi/pipeline.cpp",
+      "status": "added",
+      "purpose": "配置校验、帧准备与单次检测委派"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/control.cpp",
+      "status": "added",
+      "purpose": "控制输入年龄绑定与命令钳制"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/frame_processor.cpp",
+      "status": "added",
+      "purpose": "唯一 corrected 逐帧编排入口"
+    },
+    {
+      "path": "tasks/auto_aim/aimer.cpp",
+      "status": "modified",
+      "purpose": "消除 [7]/[8] 裸下标，改用具名访问器"
+    }
+  ],
+  "tests": [
+    {
+      "name": "m06_snapshot_query",
+      "covers": [
+        "g3_snapshot_query_no_mutation",
+        "g3_known_gimbal_rotation",
+        "g3_missing_support_pnp_continues"
+      ]
+    },
+    {
+      "name": "m06_rotation_regime",
+      "covers": [
+        "g0_named_state_rotation_symmetry"
+      ]
+    },
+    {
+      "name": "m06_roi_bounds",
+      "covers": [
+        "g3_invalid_roi_fallback",
+        "g3_support_region_feature_independence",
+        "g3_unknown_geometry_full_search"
+      ]
+    },
+    {
+      "name": "m06_scheduler_plan",
+      "covers": [
+        "g3_periodic_search_single_inference",
+        "g3_miss_switch_stale_reacquire"
+      ]
+    },
+    {
+      "name": "m06_control_age",
+      "covers": [
+        "g3_control_frame_age_binding"
+      ]
+    },
+    {
+      "name": "m06_gimbal_rotation",
+      "covers": [
+        "g3_known_gimbal_rotation"
+      ]
+    },
+    {
+      "name": "m06_aimer_copy",
+      "covers": [
+        "g3_aimer_copy_no_tracker_mutation"
+      ]
+    },
+    {
+      "name": "m06_frame_loop",
+      "covers": [
+        "g3_frame_processor_single_path",
+        "g1_skipped_frame_feedback",
+        "g2_duplicate_commit_rejected"
+      ]
+    },
+    {
+      "name": "m06_display_content",
+      "covers": [
+        "g3_display_content_not_geometry"
+      ]
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m06 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "build_dir": "build/implementation-m06-asan",
+      "flags": "-fsanitize=address,undefined -fno-omit-frame-pointer",
+      "exit_code": 0,
+      "tests": "9/9"
+    }
+  },
+  "total_checks": 332,
+  "defects_found_and_fixed": [
+    "FrameProcessor 初版包装了原整段 track()，同一帧会走两次跟踪；改为只调用一次 Tracker::track_frame，并把 Decider 的业务过滤/优先级显式保留在其前后",
+    "update_scheduler 的 config 参数未被使用，真实后果是 ROI 已关闭时仍可能执行 predicted_roi；补上 inconsistent_feedback 与 localizer_inference_count!=0 两条校验",
+    "predictor 初版只投影当前瞄准的装甲，目标切换时新装甲会落在裁剪框外；改为并集所有候选的支撑点",
+    "frame_processor 存在复用上一帧反馈的风险；改为 finalize_frame_feedback 全部由本帧输入构造，tracker_call_count 仅在 tracking!=nullptr 时为 1",
+    "aimer.cpp 用 x[7] 判高速、abs(x[8]) 判小陀螺；[7] 是 yaw_rate、[8] 是 radius，相邻但语义不同。改用具名访问器并保留原有有符号比较语义"
+  ],
+  "negative_controls": [
+    {
+      "id": "A",
+      "mutation": "高速判定改用半径分量",
+      "test": "m06_rotation_regime",
+      "failures": 5,
+      "restored": true
+    },
+    {
+      "id": "B",
+      "mutation": "观测年龄改由 state_time 计算",
+      "test": "m06_snapshot_query",
+      "failures": 2,
+      "restored": true
+    },
+    {
+      "id": "C",
+      "mutation": "只投影第一个候选装甲",
+      "test": "m06_roi_bounds",
+      "failures": 1,
+      "restored": true
+    },
+    {
+      "id": "D",
+      "mutation": "任意已处理帧都续期观测时刻",
+      "test": "m06_scheduler_plan",
+      "failures": 1,
+      "restored": true
+    },
+    {
+      "id": "E",
+      "mutation": "去掉反馈帧键一致性校验",
+      "test": "m06_control_age",
+      "failures": 3,
+      "restored": true
+    },
+    {
+      "id": "F",
+      "mutation": "去掉同帧二次提交防护",
+      "test": "m06_frame_loop",
+      "failures": 3,
+      "restored": true
+    }
+  ],
+  "interface_patch": {
+    "path": "patches/interface.patch",
+    "bytes": 0,
+    "reason": "六个公共头文件（snapshot/predictor/scheduler/pipeline/frame_processor/control）均已包含在 M00 冻结基线中，M06 不新增也不修改任何公共接口"
+  },
+  "unverified": [
+    "FrameProcessor 的硬件级端到端未运行：它需要真实 YOLO(OpenVINO) 与 omniperception::Decider，而 tasks/auto_aim/detector.cpp 在当前 fmt 10.2.1 下编译失败（既有缺陷）。只在 prepare/detect/track/control 的下一层完成了真实串联",
+    "G3 fixed-640 的真实网络输入尺寸未在运行期核对：需要 OpenVINO 实例，当前无法构建该目标",
+    "未产生任何真实 CAN/ROS 发送；control.cpp 只做权限判定与命令钳制"
+  ],
+  "required_assets": [
+    "真实小装甲/大装甲点阵屏的已确认几何资产（当前全部测试使用合成几何，definition_key 以 synthetic_ 前缀明确标注）",
+    "OpenVINO IR 模型实例，用于验证 G3 fixed-640 与真实后端能力声明"
+  ],
+  "honest_limitation": "本模块没有真实相机、没有标注数据、没有硬件在环，因此不提供任何准确率指标，也不提供硬件延迟 P95/P99。所有'通过'仅指软件层合成夹具上的断言成立，不包括真实成像、真实网络推理与实车表现。m06_frame_loop 的检测角点由 Solver 正投影生成、再经真实 PnP 反解，属于自洽性验证，不构成对真实检测器输出的验证。"
+}

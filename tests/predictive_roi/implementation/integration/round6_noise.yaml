@@ -1,0 +1,25 @@
+# Synthetic regression asset only; not a measured deployment calibration.
+measurement_noise:
+  calibrated_noise_enabled: true
+  assets:
+    - calibration_key: synthetic_noise
+      independent_dataset_key: independent_synthetic
+      weights_key: synthetic_weights_v1
+      keypoint_definition_key: synthetic_corners_tl_tr_bl_br_v1
+      network_width: 640
+      network_height: 640
+      independently_validated: true
+      payload:
+        model_key: synthetic_noise_model
+        evidence_key: independent_synthetic
+        model_form: gaussian_measurement_covariance
+        model_version: "1"
+        applicability: standard3/synthetic@640
+        measurement_order: yaw,pitch,distance,armor_yaw
+        covariance_frame: measurement_ypda
+        units: rad,m
+        measurement_covariance:
+          - [0.001, 0, 0, 0]
+          - [0, 0.001, 0, 0]
+          - [0, 0, 0.001, 0]
+          - [0, 0, 0, 0.001]

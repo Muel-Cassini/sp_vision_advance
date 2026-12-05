@@ -1,0 +1,56 @@
+{
+  "format": "m00-frozen-baseline-1",
+  "module": "M00",
+  "frozen_utc": "2026-12-02T01:56:58+00:00",
+  "cwd_repository_root": "/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25",
+  "frozen_copy_root": "/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/predictive_roi/m00-frozen",
+  "source_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "source_snapshot_id_recomputed_from_frozen_copy": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "snapshot_verification": {
+    "files_declared": 254,
+    "files_missing": 0,
+    "files_hash_mismatch": 0,
+    "reference_documents": 7,
+    "verified": true
+  },
+  "git_head": "bd9f5e798fa3c6dd3b483ae6627796afb41c608d",
+  "git_branch": "codex/predictive-roi-framework",
+  "dirty_working_tree": true,
+  "git_modified_files": [
+    "gitignore",
+    "io/cboard.hpp",
+    "tasks/auto_aim/aimer.hpp",
+    "tasks/auto_aim/armor.hpp",
+    "tasks/auto_aim/solver.hpp",
+    "tasks/auto_aim/target.hpp",
+    "tasks/auto_aim/tracker.hpp",
+    "tasks/auto_aim/yolo.hpp",
+    "tasks/auto_aim/yolos/yolo11.hpp",
+    "tasks/auto_aim/yolos/yolov5.hpp"
+  ],
+  "git_untracked_entries": [
+    ".DS_Store",
+    "configs/predictive_roi.review.yaml",
+    "dev/",
+    "docs/",
+    "io/frame_delivery.hpp",
+    "io/pose_history.hpp",
+    "tasks/auto_aim/core/",
+    "tasks/auto_aim/data/",
+    "tasks/auto_aim/evaluation/",
+    "tasks/auto_aim/observation/",
+    "tasks/auto_aim/roi/",
+    "tasks/auto_aim/runtime/",
+    "tests/predictive_roi/"
+  ],
+  "file_count": 254,
+  "total_bytes": 134774367,
+  "excluded_from_freeze": [
+    ".git/",
+    ".deps/",
+    "build/",
+    ".DS_Store"
+  ],
+  "freeze_method": "rsync -a --exclude 之后对每个 snapshot 文件重算 SHA256 校验；非 git worktree",
+  "note": "冻结副本重算 snapshot_id 与声明值一致，证明副本完整包含 V4 未提交/未跟踪文件。"
+}

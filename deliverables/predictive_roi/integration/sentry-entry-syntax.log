@@ -1,0 +1,15 @@
+{
+  "command": [
+    "c++",
+    "-std=c++17",
+    "-fsyntax-only",
+    "-I.",
+    "-isystem",
+    ".deps/env/include",
+    "-I.deps/env/include/eigen3",
+    "-I.deps/env/include/opencv4",
+    "src/sentry.cpp"
+  ],
+  "exit_code": 0,
+  "output": ""
+}

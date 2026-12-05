@@ -1,0 +1,12 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -34,6 +34,8 @@ add_library(auto_aim OBJECT
+     # observation::apply_accepted_observations。该符号交付前保持注释，
+     # 否则整个 auto_aim 目标会因缺符号而链接失败；M05 交付后由 M05 补丁启用。
+     # target_transactions.cpp
++    # [predictive ROI / M02] 时间映射（帧/IMU 对齐与资格判定）。
++    core/time_alignment.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

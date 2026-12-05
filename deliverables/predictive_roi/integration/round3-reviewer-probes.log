@@ -1,0 +1,11 @@
+SHIPPED sentry.yaml startup_issues=0
+SHIPPED standard3.yaml startup_issues=0
+DUPLICATE: builder_rejected=1 batch_observations=0 state_written=0 found=0
+PROBABILITY: startup_issues=0 zero_residual_stats=1
+  .975 frame=1 kind=1 found=1
+  .975 frame=2 kind=3 found=1
+LOCALIZER: scheduler_reason=0 last_frame=2
+LEGACY: high_delay=0.2 snapshot=0 true_w=8 command=1 selected_yaw=-2.45099
+LEGACY: high_delay=0 snapshot=0 true_w=8 command=1 selected_yaw=2.20297
+CONVERGENCE: snapshot_converged=1 core_w=2.51 target_predict_w=2.51
+round3 20 checks 0 failures

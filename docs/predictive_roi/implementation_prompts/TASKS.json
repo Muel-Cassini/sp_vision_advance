@@ -1,0 +1,627 @@
+{
+  "version": "v4-implementation-prompts-2026-12-02",
+  "source_snapshot": "SOURCE_SNAPSHOT.json",
+  "shared_header_owner": "M00",
+  "modules": [
+    {
+      "id": "M00",
+      "slug": "INTEGRATION",
+      "title": "总集成、契约收口与真实构建",
+      "phase": "P0启动；P2/P3集成",
+      "deps": [],
+      "sources": [
+        "tasks/auto_aim/runtime/configuration.cpp",
+        "tasks/auto_aim/roi/config.cpp"
+      ],
+      "reads": [
+        "CMakeLists.txt",
+        "tasks/auto_aim/CMakeLists.txt",
+        "io/CMakeLists.txt",
+        "src/sentry.cpp",
+        "tasks/auto_aim/runtime/frame_processor.hpp",
+        "tasks/auto_aim/roi/pipeline.hpp",
+        "tasks/auto_aim/target.hpp",
+        "tests/predictive_roi/CMakeLists.txt",
+        "dev/dependencies/README.md"
+      ],
+      "symbols": [
+        "load_runtime_config",
+        "validate_runtime_config",
+        "load_pipeline_config",
+        "validate_pipeline_config",
+        "load_config",
+        "validate_config",
+        "validate_sample_config"
+      ],
+      "tests": [
+        "g3_baseline_profile_regression"
+      ],
+      "rules": [
+        "你是唯一集成模型，拥有所有公共.hpp、中央CMake、测试注册、运行配置和src/sentry.cpp接入权限；其他模型只交模块源码和共享文件补丁。不要代替所有模块重写实现。",
+        "第一次收到本提示词先做bootstrap：验证SOURCE_SNAPSHOT，冻结包含修改/未跟踪文件的基线；建立模块副本、契约版本、真实离线测试构建和交接清单。不能仅git worktree add就声称已复制V4，也不能擅自提交/重置当前脏目录。",
+        "先形成CONTRACT_DECISIONS.md并给出最小必要契约修订：纯h/H方程从Target私有函数如何共享；初始化/重置/更新在同帧互斥；candidate的state_time与source_frame及revision何时改变；失败不续期的账本规则。",
+        "明确unknown-only检测采样模式如何在空几何/初始化规则、未证实时基下启动；配置合法性与本帧域资格分开。真正请求不可用功能必须显式拒绝，不能借默认值激活PnP或ROI。",
+        "核查角点修正后的证据写回接缝：现有finish_frame_armors输入是const ImageDetections，输出Armor列表。定义最终角点、质量、ID如何一致回到ObservationBatch，禁止const_cast或日志留旧点。",
+        "核查Aimer公共函数修复对U的影响；为C的具名角速度/正负高速对称提供明确接缝。若无法同树保留原U行为，保存可复现独立原始参考，不把修过的U当原始基线。",
+        "建立真正可链接的离线核心目标，隔离相机/CAN/ROS2与轻量算法接口。必要头文件依赖拆分由你集中处理；不要伪造Linux头或只绕过arm64判断。原显式.cpp清单必须准确接入新增源文件。",
+        "G4默认不编译/不启用时，核心目标不得因未定义可选PImpl析构/函数而链接失败。使用明确的构建能力/注册边界；未编译功能请求enabled必须拒绝，不能填假算法函数保链接。",
+        "实现配置解析和不可变版本绑定，严格校验范围/重复键/资产映射/存储上限；不把unconfirmed升级为confirmed。校准R的实际数值模型、姿态协方差坐标和档位解码资产缺口须先收口，不让模块猜。",
+        "把每个已实现验收ID从Skipped准确替换为真实测试注册，保留未实现ID的待实现状态；同名测试不能重复。按TEST_OWNERSHIP.json逐项检查证据。",
+        "集成顺序为核心模块→C修正全图→R固定输入ROI→可选G4。每次接收模块先核对base hash和最小补丁，运行相关回归，最后汇总范围、实际命令、退出码和未验证项。",
+        "真实入口接入由你集中完成且ROI默认关闭；外部ROS业务数据、原优先级和发送调用仍由原入口显式维护。离线测试不发送真实命令。"
+      ],
+      "acceptance": "bootstrap结束时交付冻结契约、所有权/依赖版本和可运行离线测试入口；集成结束时交付C/R真实联调结果及剩余Skipped清单。没有模块交付或硬件时如实分阶段报告，不能宣称整车完成。"
+    },
+    {
+      "id": "M01",
+      "slug": "STATE_TRANSACTION",
+      "title": "纯运动、模型快照与Target原子事务",
+      "phase": "P1核心",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "tasks/auto_aim/core/estimate.cpp",
+        "tasks/auto_aim/core/transaction.cpp",
+        "tasks/auto_aim/target.cpp",
+        "tasks/auto_aim/target_transactions.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/core/estimate.hpp",
+        "tasks/auto_aim/core/transaction.hpp",
+        "tasks/auto_aim/target.hpp",
+        "tasks/auto_aim/target.cpp",
+        "tasks/auto_aim/observation/association.hpp"
+      ],
+      "symbols": [
+        "KinematicState::component",
+        "KinematicState::yaw_rate_rad_s",
+        "KinematicState::radius_m",
+        "propagate_estimate",
+        "enumerate_model_armors",
+        "validate_estimate",
+        "validate_commit_context",
+        "validate_commit_candidate",
+        "Target::kinematic_snapshot",
+        "Target::armor_count",
+        "Target::commit_cursor",
+        "Target::commit_initial_estimate",
+        "Target::commit_associated_frame",
+        "Target::reset_corrected_estimate"
+      ],
+      "tests": [
+        "g0_model_candidate_bounds",
+        "g0_initialization_snapshot_value",
+        "g0_shared_propagation_equivalence",
+        "g2_atomic_commit_single_prediction",
+        "g2_duplicate_commit_rejected",
+        "g2_stale_transaction_rejected"
+      ],
+      "rules": [
+        "逐项对照原Target::predict的F/Q、前哨站约束和11维顺序；抽成单一纯原语，不能另写一套近似方程。查询不能调用有副作用的convergened()，收敛规则显式取ModelRules。",
+        "dt<0返回明确失败，dt=0不刷新观测/计数；多种正dt和正式预测适配一致。状态和P检查有限/对称/半正定，不能把原合法零方差一律当坏矩阵，也不能用任意抖动掩盖非法P。",
+        "按实际armor_count/模型枚举，修复2块模型相关边界；未确认模型拒绝。初始化状态不能仅凭历史isinit字段判定。",
+        "快照是独立x/P值，元数据来自产生正式状态的账本；请求新标定/几何时不能覆盖旧来源使其看似兼容。",
+        "正式写入先验证FrameCommitContext，再在候选上完成计算。commit_associated_frame内部唯一调用M05的apply_accepted_observations一次，不再运动预测；不得在验证旧事务前产生正式副作用。",
+        "初始化/测量/纯预测/重置每帧互斥一次；初始化ID仅消费一次；多测量中途失败不能写部分后验。必要时先构造完整下一状态再原子替换，明确异常/数值失败语义。",
+        "duplicate frame、stale revision、代次/时间/标定/几何不符一律拒绝。失败后x/P/模型/t/账本/年龄/计数保持原值；纯预测回执不能刷新last_accepted。",
+        "现有Target::predict与控制副本读取的适配须与M00确认U/C隔离。你不修改Tracker或Aimer.cpp，不自己实现M05的关联/测量方程。",
+        "私有提交的单测通过M00批准的测试接缝或真实Tracker，禁止宏改private为public污染生产代码。",
+        "将依赖候选更新的corrected提交方法放在独立target_transactions.cpp，先交纯运动/快照/验证器；最终提交联调等待M05真实apply实现。不能用生产桩打断该依赖环。"
+      ],
+      "acceptance": "用真实Target和纯原语证明数值等价、只读快照、2/3/4枚举、拒绝不写回、同帧二次提交拒绝；最终使用M05真实候选更新完成原子提交联调。",
+      "integration_deps": [
+        "M05"
+      ]
+    },
+    {
+      "id": "M02",
+      "slug": "TIME_IO",
+      "title": "时间映射、最新帧与非消费式IMU历史",
+      "phase": "P1核心",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "io/frame_delivery.cpp",
+        "io/pose_history.cpp",
+        "io/cboard.cpp",
+        "tasks/auto_aim/core/time_alignment.cpp"
+      ],
+      "reads": [
+        "io/frame_delivery.hpp",
+        "io/pose_history.hpp",
+        "io/cboard.hpp",
+        "io/cboard.cpp",
+        "tasks/auto_aim/core/frame.hpp",
+        "tasks/auto_aim/core/time_alignment.hpp"
+      ],
+      "symbols": [
+        "LatestFrameMailbox",
+        "ImuHistory",
+        "CBoard::imu_at_with_metadata",
+        "make_frame_timing",
+        "make_imu_query",
+        "make_aligned_pose",
+        "make_frame_context",
+        "evaluate_frame"
+      ],
+      "tests": [
+        "g1_latest_frame_delivery",
+        "g1_imu_history_bounded_query",
+        "g1_time_mapping_signs",
+        "g1_eligibility_epoch_and_age"
+      ],
+      "rules": [
+        "LatestFrameMailbox拥有独立图像数据，处理不过来替换未消费帧；明确SDK归还/Mat浅拷贝的生命周期。wait有截止时间、取消/关闭行为和有限缓存，避免忙等。",
+        "IMU历史查询不消费样本，重复查询结果一致；保留有界时间历史，处理重复/乱序/无包围/超时，不能套相机latest策略。",
+        "使用已有时基证据。camera_rx-exposure=dc、imu_rx-sample=di时，image=camera_rx-dc，按接收轴query=image+di；测试100/8/3ms得到92/95ms。已映射曝光不再减dc。",
+        "插值四元数须单位化/最短路径并明确坐标方向；插值成功不自动升级verified。无证据保持unknown/legacy_unverified，不沿用-1ms或Aimer延时。",
+        "evaluate_frame独立给检测、测量更新、预测裁剪资格；重复/乱序/超龄/重启/标定变化明确处理。几何判定不混进时间资格。",
+        "实现通用队列/历史和时间函数的本机测试；CBoard的真实CAN接收适配在Linux验证。不能因为本机无CAN就给硬件函数伪返回姿态成功。",
+        "不要改相机厂商驱动或猜曝光时刻；将缺失硬件测量和最小采集步骤写入交付。"
+      ],
+      "acceptance": "可控时钟/线程测试通过，查询非消费与所有权可证明；CBoard接入代码与Linux验证状态单独报告，不把主机接收时间说成硬件采样时间。"
+    },
+    {
+      "id": "M03",
+      "slug": "DETECTION_TRANSFORM",
+      "title": "固定输入YOLO、一次裁剪及原图坐标恢复",
+      "phase": "P1核心",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "tasks/auto_aim/roi/transform.cpp",
+        "tasks/auto_aim/roi/network.cpp",
+        "tasks/auto_aim/yolo.cpp",
+        "tasks/auto_aim/yolos/yolov5.cpp",
+        "tasks/auto_aim/yolos/yolo11.cpp",
+        "tasks/auto_aim/armor.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/roi/transform.hpp",
+        "tasks/auto_aim/roi/network.hpp",
+        "tasks/auto_aim/roi/detection_frame.hpp",
+        "tasks/auto_aim/yolo.hpp",
+        "tasks/auto_aim/yolos/yolov5.hpp",
+        "tasks/auto_aim/yolos/yolo11.hpp",
+        "tasks/auto_aim/armor.hpp"
+      ],
+      "symbols": [
+        "make_frame_transform",
+        "restore_to_original",
+        "decode_yolov5_output",
+        "decode_yolo11_output",
+        "prepare_network_input",
+        "validate_backend",
+        "YOLO::detect_frame",
+        "YOLOV5::detect_frame",
+        "YOLO11::detect_frame",
+        "YOLO::roi_capabilities",
+        "YOLO::finish_decoded_frame",
+        "infer_and_decode_frame",
+        "finish_frame_armors"
+      ],
+      "tests": [
+        "g3_transform_roundtrip",
+        "g3_refinement_evidence_identity",
+        "g3_refinement_feature_compatibility"
+      ],
+      "rules": [
+        "先读真实v5/v11输出解析、点序、颜色/号码映射、NMS、预处理与传统修正，不能套标准通用YOLO输出假设。G3固定640，不修改权重。",
+        "动态计划与use_roi/offset统一：原图裁一次；使用实际整数resize结果计算sx/sy及padding。FrameTransform绑定自己的FrameKey、原图尺寸和裁剪，输入数据活到infer结束。",
+        "四角点、检测框、中心、center_normalized全部恢复原图一次；norm按原图，PnP不拿网络K。非法/补边伪检测带原因拒绝，不能夹紧角点掩盖错误。",
+        "分离NetworkDetections与ImageDetections，传播稳定observation_id、权重/点定义、类别证据。传统修正仅对已验证legacy_lightbar，未知新屏不能自动套灯条。",
+        "按M00契约将最终修正角点与原始角点/类别/质量保持一致；const输入不允许const_cast。过滤重排后仍按ID连接，不丢弃最终证据。",
+        "复用真实分支后处理和原业务规则；不修改旧虚函数表来强迫不支持后端成功。新增源/分派接入交M00，旧多线程检测器不自动宣称支持ROI。",
+        "仅本模块负责roi/network.cpp的输入/基础后端函数；validate_async_result_binding由M09在独立async_binding.cpp实现，不能重复定义。",
+        "回归用可控真实输出张量/已知像素点验证逆变换，含非零原点/奇数尺寸/四侧padding/空结果；真实OpenVINO模型仅作另一级检查，零输入推理不能证明检测精度。"
+      ],
+      "acceptance": "坐标往返双精度<=1e-6px、框声明舍入<=1px；两个分支原图证据一致、ID不乱、裁剪/恢复各一次；未知特征不启用传统修正。"
+    },
+    {
+      "id": "M04",
+      "slug": "GEOMETRY_PNP",
+      "title": "几何资产解析、受检PnP与支撑区域投影",
+      "phase": "P1核心",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "tasks/auto_aim/core/geometry.cpp",
+        "tasks/auto_aim/observation/geometry_resolver.cpp",
+        "tasks/auto_aim/solver.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/core/geometry.hpp",
+        "tasks/auto_aim/observation/types.hpp",
+        "tasks/auto_aim/observation/association.hpp",
+        "tasks/auto_aim/solver.hpp",
+        "tasks/auto_aim/solver.cpp"
+      ],
+      "symbols": [
+        "evaluate_geometry_readiness",
+        "validate_geometry_catalog",
+        "resolve_geometry",
+        "Solver::solve_observations_checked",
+        "Solver::legacy_reference_geometry",
+        "Solver::reproject_armor_checked"
+      ],
+      "tests": [
+        "g0_pnp_failure_and_ambiguity",
+        "g0_geometry_definition_binding",
+        "g0_pnp_image_evidence_only"
+      ],
+      "rules": [
+        "几何目录严格匹配权重、类别映射、点义、物理ID、刚体坐标和目标安装模型。检查点ID重复/不对应/有限/退化；confirmed也须模型兼容，不能仅凭枚举值放行。",
+        "legacy_reference_geometry从实际原常数/倾角规则抽取已标明旧参考的资产，不复制一组新赛季常数；legacy只允许限定旧数据实验，不替代新屏确认。",
+        "未知物点不调用PnP。PnP物点/安装完整但无ROI支撑时allow_pnp=true、allow_predictive_projection=false；未知另一候选的拒绝不作全局目标清理。",
+        "使用当前帧pose和原图K/D；检查solvePnPGeneric等实际返回和多解。各解保留完整相机位姿/四维观测/角点最小深度/重投影，不先用prior强拉再当独立观测。",
+        "近退化/多解无法凭单帧确定时保留合理候选或明确拒绝，不保证最小重投影就是正确3D。旧yaw精化只在已确认几何和C/R相同策略下使用。",
+        "重投影使用固定roi_support_points_m，与PnP点可不同但同刚体/版本；所有必要点检查正深度/有限，不写Solver全局姿态，不再补一次像素转动。",
+        "不要宣称完整自车平移补偿。相机外参中的平移与车辆世界位移不是同一量。",
+        "使用真实OpenCV的独立合成投影、噪声/双解/负深度/错误点序测试；合成屏必须标虚构，不能据此确认新屏结构。"
+      ],
+      "acceptance": "合法和拒绝几何分支、PnP失败/双解/正深度、同图像证据不受ROI标签影响、已知姿态投影可复现；没有新屏资产不声称已适配。"
+    },
+    {
+      "id": "M05",
+      "slug": "ASSOCIATION_TRACKER",
+      "title": "观测构建、初始化、关联门控与Tracker",
+      "phase": "P2核心",
+      "deps": [
+        "M00",
+        "M01",
+        "M04",
+        "M10"
+      ],
+      "sources": [
+        "tasks/auto_aim/observation/association.cpp",
+        "tasks/auto_aim/observation/initialization.cpp",
+        "tasks/auto_aim/tracker.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/observation/association.hpp",
+        "tasks/auto_aim/observation/initialization.hpp",
+        "tasks/auto_aim/tracker.hpp",
+        "tasks/auto_aim/tracker.cpp",
+        "tasks/auto_aim/target.cpp",
+        "tasks/auto_aim/runtime/tracking_result.hpp"
+      ],
+      "symbols": [
+        "build_observation_batch",
+        "evaluate_prior_innovation",
+        "associate_frame",
+        "select_initial_observation",
+        "apply_accepted_observations",
+        "make_initial_estimate",
+        "validate_initialization_config",
+        "Tracker::estimator_snapshot",
+        "Tracker::track_frame"
+      ],
+      "tests": [
+        "g0_prior_innovation_statistics",
+        "g0_initialization_model_provenance",
+        "g2_one_to_one_association",
+        "g2_same_class_two_vehicles",
+        "g2_class_geometry_compatibility",
+        "g2_rejection_does_not_refresh_age",
+        "g2_geometry_revision_invalidates_prior",
+        "g2_initialization_single_consumption",
+        "g2_unknown_candidate_isolation"
+      ],
+      "rules": [
+        "build_observation_batch按observation_id连接过滤后最终点和原证据，保留帧/点定义；列表位置和同号码都不能当身份。",
+        "首次选择真实合法PnP，与明确InitialModelRule匹配；从实际几何构建11维中心/朝向/半径/P0等，不能用未经确认默认半径或装甲数。无prior不做NIS；初始化提交后该ID不再同帧更新。",
+        "有目标时从正式状态构造本帧先验一次，所有候选在同一prior上联合一对一关联；PnP多解是同观测备选。相似两车、重复模型索引及不兼容尺寸/类别要明确拒绝。",
+        "门控用更新前r、S=H P H^T+R及角度环绕；分解求解而非显式逆，阈值按实际维度/上分位。当前4维95%约9.487729，不沿用0.711；无真值不报NEES。",
+        "先与M00确定纯观测h/H共享接口，不从临时Target调用私有/有副作用函数绕过，不复制与正式更新不一致的方程。",
+        "apply_accepted_observations只算候选，无第二次运动预测、无账本副作用；多条有效测量各消费一次。最终R门控/更新一致；G3沿用原几何R，M10校准功能缺资产时不能暗改R。",
+        "track_frame调用M01私有事务一次，直接返回本帧TrackingFrameResult；estimate必须是提交后的正式快照，不能转发旧revision候选。拒绝/提交失败不续期，合法空观测按漏检处理。",
+        "prior自身失效才清理或合法重初始化；未知的另一检测只拒绝该条。缺ROI支撑区域不影响合法PnP真实观测续期。",
+        "不在新track_frame内再调用整段旧track/update_target。原敌我/优先级业务规则保留，相关1440x1080硬编码在corrected路径按真实帧尺寸处理并交M00核对U影响。",
+        "M10的前置仅为质量记录和原R回退基础实现，不等待其校准扩展；与M01提交方法是链接时协作，按M00统一对象/库目标接入。"
+      ],
+      "acceptance": "初始化单消费、同类双车隔离、一对一多解、先验NIS、拒绝不续期与提交后来源一致；与M01真实事务联调通过后再宣称跟踪阶段完成。"
+    },
+    {
+      "id": "M06",
+      "slug": "ROI_RUNTIME_CONTROL",
+      "title": "预测ROI、调度、逐帧编排与控制边界",
+      "phase": "P2/P3核心闭环",
+      "deps": [
+        "M00",
+        "M01",
+        "M02",
+        "M03",
+        "M04",
+        "M05",
+        "M07"
+      ],
+      "sources": [
+        "tasks/auto_aim/roi/snapshot.cpp",
+        "tasks/auto_aim/roi/predictor.cpp",
+        "tasks/auto_aim/roi/scheduler.cpp",
+        "tasks/auto_aim/roi/pipeline.cpp",
+        "tasks/auto_aim/runtime/frame_processor.cpp",
+        "tasks/auto_aim/runtime/control.cpp",
+        "tasks/auto_aim/aimer.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/roi/snapshot.hpp",
+        "tasks/auto_aim/roi/predictor.hpp",
+        "tasks/auto_aim/roi/scheduler.hpp",
+        "tasks/auto_aim/roi/pipeline.hpp",
+        "tasks/auto_aim/runtime/frame_processor.hpp",
+        "tasks/auto_aim/runtime/control.hpp",
+        "tasks/auto_aim/aimer.hpp",
+        "tasks/auto_aim/aimer.cpp",
+        "tasks/auto_aim/shooter.cpp",
+        "tasks/omniperception/decider.hpp"
+      ],
+      "symbols": [
+        "predict_to_frame",
+        "enumerate_candidate_armors",
+        "project_candidate_armors",
+        "build_roi_bounds",
+        "choose_detection_plan",
+        "update_scheduler",
+        "prepare_frame",
+        "detect_prepared_frame",
+        "FrameProcessor::process",
+        "finalize_frame_feedback",
+        "make_skipped_frame_result",
+        "evaluate_control_input",
+        "evaluate_and_gate_control",
+        "evaluate_rotation_regime"
+      ],
+      "tests": [
+        "g0_named_state_rotation_symmetry",
+        "g0_geometry_unknown_detection_only",
+        "g1_skipped_frame_feedback",
+        "g3_invalid_roi_fallback",
+        "g3_known_gimbal_rotation",
+        "g3_snapshot_query_no_mutation",
+        "g3_miss_switch_stale_reacquire",
+        "g3_periodic_search_single_inference",
+        "g3_support_region_feature_independence",
+        "g3_unknown_geometry_full_search",
+        "g3_missing_support_pnp_continues",
+        "g3_control_frame_age_binding",
+        "g3_frame_processor_single_path",
+        "g3_aimer_copy_no_tracker_mutation",
+        "g3_display_content_not_geometry"
+      ],
+      "rules": [
+        "先完成C修正全图可运行，再在同一观测链只切视图得到R；G3固定640、主检测<=1、Tracker调用<=1、正式事务<=1。配置解析函数由M00提供，不重复定义。",
+        "ROI快照/预测只读，使用本帧图像时刻与姿态，按实际模型全部必要候选固定支撑区域联合包围；检查正深度/有限/边界/最小尺寸/上下文/最大面积。",
+        "负dt、过期/失锁、无兼容几何/支撑、投影失败走明确全图；周期全图替代ROI，漏检后不追加推理。恢复/扩张按真实持续时间，不只靠帧计数。",
+        "区分三个分支：未知物点只检测；合法PnP仅缺支撑时全图继续并续期；未知另一候选不清合法prior。当前资格不允许用旧tracking状态绕过。",
+        "FrameProcessor全程持同一不可变配置及输入所有权，按实际Decider保留业务过滤/优先级。只编排一个新track_frame，不叠加旧track；G4缺模块时核心仍可链接，enabled请求明确拒绝。",
+        "不调用Tracker的重复/坏姿态/跳过帧也创建自己的FrameKey反馈；所有计数、found和观测年龄来自本帧实际结果，不能复用上一帧缓存。",
+        "按M00确认的接缝实现具名角速度判断：实际Aimer目前存在[8]用于转速分支和正负高速不对称，不能把半径当角速度；不要悄悄改变U参考。",
+        "Aimer使用独立目标副本，未来弹道预测不写Tracker；控制检查帧/时刻/代次/资产/真实观测年龄，最终Shooter之后仍受许可约束。不发送真实CAN/ROS，src/sentry.cpp由M00接入。",
+        "1000ms状态、984ms最后真观测、1016ms图像的例子：查询和跟踪都从原状态算16ms，查询不写回，观测年龄32ms。测试随后跟踪与无ROI查询对照一致。",
+        "独立编排单测可注入可控检测/控制边界，但必须明确替身范围；交付至少一个使用真实M01-M05实现的无硬件合成完整帧闭环，不以全替身流程冒充系统联调。",
+        "M07的前置仅为日志/采样基础实现，ReplayRunner全闭环等本模块到位后再联调；不要形成等待整个模块完成的死循环。"
+      ],
+      "acceptance": "C先通过再R，未知几何/漏检/支撑缺失/坏姿态/重复帧各分支可复现；单次预算和无重复推进/更新有计数与状态证据，控制未来预测不污染正式状态。"
+    },
+    {
+      "id": "M07",
+      "slug": "DATA_REPLAY_LOGGING",
+      "title": "调试日志、有界困难样本和独立回放评估",
+      "phase": "P1可并行；P3联调",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "tasks/auto_aim/roi/debug.cpp",
+        "tasks/auto_aim/data/session.cpp",
+        "tasks/auto_aim/evaluation/replay.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/roi/debug.hpp",
+        "tasks/auto_aim/roi/config.hpp",
+        "tasks/auto_aim/data/session.hpp",
+        "tasks/auto_aim/evaluation/replay.hpp",
+        "tasks/auto_aim/runtime/frame_processor.hpp"
+      ],
+      "symbols": [
+        "draw_overlay",
+        "serialize_record",
+        "SampleCollector",
+        "validate_session_split",
+        "make_derived_crop_manifest",
+        "ReplayRunner::run",
+        "validate_comparison",
+        "serialize_report"
+      ],
+      "tests": [
+        "g3_bounded_sample_collection",
+        "g3_sample_buffer_budget",
+        "g4_session_split_and_manifest",
+        "g4_replay_isolation_and_metric_scope"
+      ],
+      "rules": [
+        "调试图在原图副本画候选固定支撑、实际ROI与真实点，不改输入；日志绑定本帧及配置/权重/几何/时间/代次/revision、拒绝、计数、年龄和阶段耗时。未测耗时保留nullopt，不写0ms冒充测量。",
+        "SampleCollector禁用时不建目录/线程/缓存；启用需会话元数据。原图和失败前后片段也采，不只保存成功ROI，低分/冲突/拒绝/失锁可触发。",
+        "磁盘/事件/内存字节/帧数同时有界；预算耗尽、写盘失败/队列拥塞、关闭/flush可控并记录drop，不阻塞主帧无限等待，不覆盖用户已有数据。",
+        "样本默认unannotated，预测/高分输出不转真值。原图哈希、FrameKey、派生裁剪和SessionMetadata可追溯；按拍摄场次分split后再裁剪/增强。",
+        "回放各路径各有独立Tracker/调度/控制历史，同一输入按帧时间驱动，不能同一Tracker更新C再更新R。先完成报告/比较/数据软件部分，真实闭环ReplayRunner联调等M06到位。",
+        "validate_comparison锁定C/R公共资产、定位/噪声/关联/时间及硬件/后端；G4每次只改一个因素。无标签只报相对检出保留等代理指标，不报准确率/真实覆盖率。",
+        "无目标硬件测量时硬件P95/P99/切档峰值为空；合成、录像、目标硬件、实车报告隔离，不能从模型零输入或本机接口构建推断效果。",
+        "不得凭空生成真实录像/标注；合成夹具和临时采样目录明确标记。"
+      ],
+      "acceptance": "临时目录实测禁用/写入/限额/故障/关闭，样本无伪标签；回放实例隔离和缺证据指标为空有实际测试，尚无真实数据时不伪报性能。",
+      "integration_deps": [
+        "M06"
+      ]
+    },
+    {
+      "id": "M08",
+      "slug": "UNCERTAINTY",
+      "title": "可回退的不确定性ROI边界",
+      "phase": "P4条件扩展",
+      "deps": [
+        "M00",
+        "M01",
+        "M04",
+        "M06"
+      ],
+      "sources": [
+        "tasks/auto_aim/roi/uncertainty.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/roi/uncertainty.hpp",
+        "tasks/auto_aim/core/estimate.hpp",
+        "tasks/auto_aim/core/frame.hpp",
+        "tasks/auto_aim/solver.hpp"
+      ],
+      "symbols": [
+        "assess_projection_uncertainty",
+        "expand_uncertain_bounds",
+        "validate_uncertainty_config"
+      ],
+      "tests": [
+        "g4_uncertainty_floor_and_missing_errors",
+        "g4_uncertainty_jacobian_reference"
+      ],
+      "rules": [
+        "以已通过C/R作为基线，enabled默认false。状态P、可取得姿态/时间误差传播到原图固定支撑点，使用同一帧、标定和几何。",
+        "先与M00明确6维姿态扰动顺序/坐标系/左右乘、m/rad/s单位及相关性。缺字段保持空，不假设未知误差为0或自动独立。",
+        "完整联合模型/证据不具备时实现保守包络，probability_coverage_supported必须false；模型偏差像素下限、切换/短漏检恢复不能被小P压到0。",
+        "使用独立数值差分/已知几何对照雅可比和传播，检查有限/半正定/坐标域。单纯与自身重投影函数比对不构成独立参考。",
+        "扩大边界后继续检查图像边界/最小尺寸/最大面积和单次检测预算，非法回全图，不用不确定性修复坏姿态或未知物点。",
+        "提供开关关闭与固定ROI结果一致的消融入口，明确保守策略没有概率覆盖保证；不触碰Tracker正式状态。"
+      ],
+      "acceptance": "缺误差不填零、模型下限、装甲切换/漏检、非法传播/过大回退和独立雅可比参考通过；没有校准数据不输出概率覆盖或精度收益。"
+    },
+    {
+      "id": "M09",
+      "slug": "INPUT_LOCALIZER_ASYNC",
+      "title": "预热模型池、输入调度、可选局部定位及异步绑定",
+      "phase": "P4条件扩展",
+      "deps": [
+        "M00",
+        "M03",
+        "M04",
+        "M06"
+      ],
+      "sources": [
+        "tasks/auto_aim/roi/resolution.cpp",
+        "tasks/auto_aim/roi/async_binding.cpp",
+        "tasks/auto_aim/observation/localizer.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/roi/resolution.hpp",
+        "tasks/auto_aim/roi/network.hpp",
+        "tasks/auto_aim/observation/localizer.hpp",
+        "tasks/auto_aim/yolo.hpp",
+        "tasks/auto_aim/yolos/yolov5.cpp",
+        "tasks/auto_aim/yolos/yolo11.cpp"
+      ],
+      "symbols": [
+        "PreparedModelPool::prepare",
+        "PreparedModelPool::infer_and_decode",
+        "estimate_projected_feature_scale",
+        "choose_roi_and_input",
+        "validate_resolution_assets",
+        "PreparedKeypointLocalizer",
+        "validate_localizer_assets",
+        "validate_async_result_binding"
+      ],
+      "tests": [
+        "g4_resolution_missing_assets_disabled",
+        "g4_resolution_tensor_decoder_shapes",
+        "g4_resolution_joint_pixels_hysteresis",
+        "g4_async_frame_asset_binding",
+        "g4_localizer_asset_and_budget_gate"
+      ],
+      "rules": [
+        "默认关闭；先实现真实资产检查、固定640回退和可控调度测试。当前没有已验证320或新屏局部模型，不能复制640声明成320，不能伪造已预热或自行训练结论。",
+        "模型池在启动加载/编译/预热并检查真实input/output shape、dtype、布局、点义/语义兼容和解码。每帧只选已有实例，禁止reshape/compile。",
+        "实际张量与解码一起支持档位；复用M03已验证的分支解码/finish_decoded_frame契约，不能在本模块复制一套与其分叉的offset/NMS/点序逻辑。需要接缝补丁交M00。",
+        "联合ROI与输入选择，ROI扩张后重算预测特征网络像素；结合有时效/代次约束的上一轮真实质量，不能用本帧未来检测质量决定本帧输入。",
+        "保持时间/滞回按真实时刻，流/目标代次改变清理历史。记录compile/warmup和实际切档耗时，缺测量保持空，不说切档零成本。",
+        "局部定位独立检查真实模型/张量/物点定义/预热和额外预算，保留ID及原图坐标；G3额外推理数为0。不得与legacy_lightbar隐式叠加，缺点不以预测补齐。",
+        "异步仅实现结果绑定验证，不擅自接旧多线程执行器：job拥有原图/输入/变换/配置/几何/variant/截止时间，乱序/错流/错资产/超时拒绝，旧结果不使用全局当前ROI。",
+        "真实640模型编译/推理和合成调度/绑定测试分开报告；缺其他档位资产时明确该功能不可启用，仍把门控和软件逻辑实现好。"
+      ],
+      "acceptance": "真实可用资产部分可运行，缺模型不启用；张量/解码一致、无逐帧编译、历史质量无因果循环、局部额外预算和异步绑定负例通过。320/新屏部分没有资产就保留未验证状态。"
+    },
+    {
+      "id": "M10",
+      "slug": "QUALITY_NOISE",
+      "title": "质量记录、原R回归与独立校准噪声接口",
+      "phase": "P1质量记录/原R基础；P4校准扩展",
+      "deps": [
+        "M00"
+      ],
+      "sources": [
+        "tasks/auto_aim/observation/quality.cpp"
+      ],
+      "reads": [
+        "tasks/auto_aim/observation/quality.hpp",
+        "tasks/auto_aim/observation/types.hpp",
+        "tasks/auto_aim/observation/association.hpp",
+        "tasks/auto_aim/target.cpp",
+        "tasks/auto_aim/roi/transform.hpp"
+      ],
+      "symbols": [
+        "make_quality_record",
+        "choose_measurement_noise",
+        "validate_noise_assets"
+      ],
+      "tests": [
+        "g4_noise_legacy_and_calibration_gate"
+      ],
+      "rules": [
+        "先逐项复现当前随距离/夹角变化的legacy_geometry_R，默认选择必须与原模型相同；不重新调参混入ROI收益。",
+        "记录真实输入尺寸、scale/padding、原图质量、物点/权重/点义。confidence可以记录但不当作像素方差或独立定位误差。",
+        "现有NoiseCalibrationAsset只有元数据，没有实际误差模型参数/文件payload；先向M00提交最小数据契约补丁，明确模型形式、单位、适用范围、版本和独立数据来源。",
+        "没有真实独立标定数据时，完成记录、资产检查、原R回退和失败原因测试；不能随便拟合一条公式或仅凭independently_validated=true就宣称有校准模型。",
+        "将像素误差传播到四维观测时保留相关项，统一角度环绕；近退化/多解处不能靠线性化得到小协方差就放行。",
+        "最终选择R同时用于M05门控和后验更新，校准键/回退原因进入日志。不替换PnP后端，不启动训练。",
+        "P1先交质量记录、原R选择和缺资产门控，供M05/M06真实链接；完整校准只在P4满足数据条件后推进，不让主链路等待不存在的标定数据。"
+      ],
+      "acceptance": "默认原R逐项回归、无数据/不匹配资产明确回退、质量记录坐标一致；校准模式仅在真实数值资产可用且独立验证时才报告实现有效。",
+      "integration_deps": [
+        "M03",
+        "M04",
+        "M05"
+      ]
+    },
+    {
+      "id": "R00",
+      "slug": "INDEPENDENT_REVIEW",
+      "title": "独立审查与失败路径验收",
+      "phase": "每个阶段出口",
+      "deps": [
+        "M00"
+      ],
+      "sources": [],
+      "reads": [
+        "docs/predictive_roi/FRAMEWORK_V4.md",
+        "docs/predictive_roi/TEST_PLAN.md",
+        "tests/predictive_roi/CMakeLists.txt",
+        "tests/predictive_roi/pending_cases.cmake"
+      ],
+      "symbols": [],
+      "tests": [],
+      "rules": [
+        "你是独立验证模型，不修改生产实现，不替模块补一个恒成功测试。审查已交付模块的真实源码、补丁、基线hash、依赖和命令日志，再亲自执行关键检查。",
+        "逐一核对53项原验收ID：已实现/真实通过/失败/仍Skipped/缺数据/平台未测分别列出。CTest100%含Skipped、头文件编译或零输入推理不能提升算法验证级别。",
+        "重点攻破：查询改状态、负dt、初值重复消费、多解重复更新、同帧/旧revision重复提交、先更新后门控、相似两车污染、坏姿态仍控制、缺ROI支撑误禁PnP、未知另一候选误清目标。",
+        "复查M00契约：candidate来源帧/时刻与提交后revision、清理/初始化互斥、最终角点证据一致、原Aimer修复是否污染U、可选模块关闭时是否真正可链接。",
+        "检查真实逆变换和独立几何/统计参考；用被测函数自造期望值不算独立验证。检查测试替身是否越界被包装成系统/硬件通过。",
+        "检查默认开关、未知几何/缺资产、磁盘/内存/事件上限、场次泄漏、伪标签和指标证据边界；不把预测或高分检测作为真值。",
+        "为可复现问题给严重级别、文件/行、触发输入、实际/期望、最小复现和归属模块；可新增自己的对抗测试，但生产修复返回原owner。",
+        "最终报告只按证据建议阶段是否可进入下一阶段；不能因进度压力省略未执行硬件/录像/实车项目。"
+      ],
+      "acceptance": "交付逐ID证据矩阵、可复现问题和残余风险；没有运行能力明确未验证，不凭模块自述通过。"
+    }
+  ]
+}
+

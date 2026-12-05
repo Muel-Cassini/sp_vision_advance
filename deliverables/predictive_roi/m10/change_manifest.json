@@ -1,0 +1,78 @@
+{
+  "module": "M10",
+  "stage": "P4_conditional",
+  "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_version": "M00-CONTRACT-v1",
+  "dependencies": {
+    "Eigen": "3.4.0",
+    "OpenCV": "4.10.0",
+    "fmt": "10.2.1",
+    "spdlog": "1.14.1",
+    "yaml-cpp": "0.8.0",
+    "compiler": "AppleClang 21.0.0.21000401",
+    "platform": "macOS arm64"
+  },
+  "files": [
+    {
+      "path": "tasks/auto_aim/observation/quality.cpp",
+      "before_sha256": null,
+      "after_sha256": "8e9771264d2725f0dc28e61cc4a276574fbee63e9f08ee34ef978825efa9ecd2",
+      "type": "new"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/predictive_roi/implementation/m10/CMakeLists.txt",
+      "sha256": "273cbfe76771c39a41af1909ec80ab31015303289046617f2a012ea5c49377e7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m10/m10_quality_legacy_noise.cpp",
+      "sha256": "7280e6623384be082508f47be836a64731f76605d3fe43c68982458b76a7f9ef",
+      "acceptance_ids": [
+        "g4_noise_legacy_and_calibration_gate"
+      ]
+    }
+  ],
+  "patches": {
+    "build_integration": {
+      "path": "deliverables/predictive_roi/m10/patches/build-integration.patch",
+      "sha256": "bb003af27bcac6698be77c39b034c630c8777ffe7a7fecaa0927fa9bfed3d437",
+      "description": "Historical module-only patch; superseded by integration/frozen-v4-to-current.patch"
+    },
+    "interface": {
+      "path": "deliverables/predictive_roi/m10/patches/interface.patch",
+      "sha256": "01c7c18f43dd373c9923357c78f788a47acc23d819584adccff6c7c15900ef16",
+      "description": "Public contract patch against the frozen V4 baseline; already applied in current tree"
+    }
+  },
+  "results": {
+    "date": "2026-12-04",
+    "configure_exit": 0,
+    "build_exit": 0,
+    "ctest_passed": 1,
+    "ctest_total": 1,
+    "sanitizer_selected_passed": 1,
+    "sanitizer_selected_total": 1,
+    "leak_detection": "disabled: unsupported on this macOS platform"
+  },
+  "unimplemented_or_unverified": [
+    "没有真实按权重/点义/尺寸绑定的角点协方差标定资产；测试使用显式合成协方差",
+    "未用独立重复测量数据验证噪声统计",
+    "未验证校准对跟踪精度/NIS 的实际改善",
+    "未跑关联+后验共用 R 的整车端到端链路",
+    "macOS ARM 无法验证 Linux CAN/厂商 SDK/ROS2 整车链路"
+  ],
+  "integration_check": {
+    "path": "deliverables/predictive_roi/integration/INTEGRATION_CHECK.md",
+    "sha256": "9abb1d4bde48fbfaad29e09d90c8f924a9dad22b80485b683e0691b6e8f976cb",
+    "actual_full_runtime_link_exit": 0,
+    "central_passed": 106,
+    "central_skipped": 1,
+    "reviewer_probes_passed": 3,
+    "full_sp_vision_build": "unverified: Linux CAN/vendor SDK/ROS2 target unavailable"
+  },
+  "handoff": {
+    "path": "deliverables/predictive_roi/m10/HANDOFF.md",
+    "sha256": "1b21f0306c33d13ff1a622b3a2f12d9bd7c9e568edf0e0cf950ecc8633f8b5cd"
+  }
+}

@@ -1,0 +1,13 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -60,6 +60,10 @@
+     runtime/frame_processor.cpp
+     # [predictive ROI / G4-M08] 可回退的保守不确定性边界（默认关闭）。
+     roi/uncertainty.cpp
++    # [predictive ROI / G4-M09] 预热档位池/输入调度、异步结果绑定、可选局部定位（默认关闭）。
++    roi/resolution.cpp
++    roi/async_binding.cpp
++    observation/localizer.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)

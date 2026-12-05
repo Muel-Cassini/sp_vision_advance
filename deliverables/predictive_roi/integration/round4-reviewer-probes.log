@@ -1,0 +1,6 @@
+BOUNDED strict update=0 crop=0
+WRONG_POSE_TIME update=0 crop=0
+LOST_ROI state=lost mode=1 reason=7 snapshot=1 bounds=0
+POINT_ID_REORDER best=1 changed=1 yaw1=-3.14159 yaw2=-3.14159 reproj1=0 reproj2=0
+INVALID_PHYSICAL_IDS hypotheses=0 rejected=1
+round4: 5 checks 0 failures

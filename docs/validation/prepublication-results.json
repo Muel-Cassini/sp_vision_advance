@@ -1,0 +1,26 @@
+{
+  "scope": "local software recheck of previously reported fixes and input-transform provenance",
+  "new_blocking_findings": [],
+  "central_ctest": {
+    "registered": 131,
+    "passed": 130,
+    "skipped": 1,
+    "failed": 0,
+    "skipped_test": "roi_behavior_g3_baseline_profile_regression"
+  },
+  "independent_fresh_round7": {
+    "assertions": 176,
+    "failures": 0
+  },
+  "unchanged_independent_probe": {
+    "checks": 4,
+    "failures": 0,
+    "source_sha256": "1233e866f84c9c966bbfd3ff0841f070e6c7cba2233f331f6f2a3ef9ccac3442",
+    "unchanged_from_previous_review": true
+  },
+  "source_integrity": {
+    "protected_files": 483,
+    "changed_existing_files": [],
+    "new_nonignored_files": []
+  }
+}

@@ -1,0 +1,41 @@
+--- a/io/cboard.hpp
++++ b/io/cboard.hpp
+@@ -10,6 +10,7 @@
+ #include <vector>
+ 
+ #include "io/command.hpp"
++#include "io/imu_alignment.hpp"
+ #include "io/socketcan.hpp"
+ #include "tools/logger.hpp"
+ #include "tools/thread_safe_queue.hpp"
+@@ -29,15 +30,8 @@
+ // [预测 ROI / M00] ShootMode/SHOOT_MODES 已移至 io/command.hpp（无硬件依赖）。
+ // 本头包含 command.hpp，故此处包含 cboard.hpp 的翻译单元仍可见这两个符号。
+ 
+-// [预测 ROI 框架] 通用 IMU 查询元数据；不把 CAN 接收时刻称作设备采样时刻。
+-struct ImuAlignment
+-{
+-  Eigen::Quaterniond q;
+-  std::chrono::steady_clock::time_point requested_time;
+-  std::chrono::steady_clock::time_point host_receive_before;
+-  std::chrono::steady_clock::time_point host_receive_after;
+-  bool bracketed = false;
+-};
++// [预测 ROI / M02] ImuAlignment 已移至 io/imu_alignment.hpp（无硬件依赖）。
++// 本头包含它，故既有 cboard.hpp 使用者仍可见该结构，行为不变。
+ 
+ class CBoard
+ {
+--- a/tasks/auto_aim/core/time_alignment.hpp
++++ b/tasks/auto_aim/core/time_alignment.hpp
+@@ -1,7 +1,9 @@
+ #ifndef AUTO_AIM__CORE__TIME_ALIGNMENT_HPP
+ #define AUTO_AIM__CORE__TIME_ALIGNMENT_HPP
+ #include "frame.hpp"
+-namespace io { struct ImuAlignment; }
++// [M02] ImuAlignment 现位于无硬件依赖的 io/imu_alignment.hpp；
++// 直接包含它，make_aligned_pose 才可能离线编译/测试。
++#include "io/imu_alignment.hpp"
+ 
+ namespace auto_aim::core
+ {

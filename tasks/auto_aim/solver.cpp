@@ -2,8 +2,11 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <limits>
 #include <vector>
 
+#include "tasks/auto_aim/core/geometry.hpp"
+#include "tasks/auto_aim/observation/association.hpp"
 #include "tools/logger.hpp"
 #include "tools/math_tools.hpp"
 
@@ -54,6 +57,7 @@ void Solver::set_R_gimbal2world(const Eigen::Quaterniond & q)
 //solvePnP（获得姿态）
 void Solver::solve(Armor & armor) const
 {
+  armor.pose_valid = true;
   const auto & object_points =
     (armor.type == ArmorType::big) ? BIG_ARMOR_POINTS : SMALL_ARMOR_POINTS;
 
@@ -290,4 +294,356 @@ std::vector<cv::Point2f> Solver::world2pixel(const std::vector<cv::Point3f> & wo
   cv::projectPoints(valid_world_points, rvec, tvec, camera_matrix_, distort_coeffs_, pixelPoints);
   return pixelPoints;
 }
+
+namespace
+{
+bool finite(double v) { return std::isfinite(v); }
+
+bool finite3(const std::array<double, 3> & v)
+{
+  return finite(v[0]) && finite(v[1]) && finite(v[2]);
+}
+
+// 由本帧姿态四元数得到 R_gimbal2world 的**只读**副本。
+// 契约：不使用正式 Solver 的可变全局姿态去猜对应时刻。
+Eigen::Matrix3d gimbal2world_of(
+  const auto_aim::core::FrameContext & frame, const Eigen::Matrix3d & R_gimbal2imubody)
+{
+  const auto & q = frame.pose.q_imubody_to_imuabs_wxyz;
+  Eigen::Quaterniond quat(q[0], q[1], q[2], q[3]);
+  quat.normalize();
+  const Eigen::Matrix3d R_imubody2imuabs = quat.toRotationMatrix();
+  return R_gimbal2imubody.transpose() * R_imubody2imuabs * R_gimbal2imubody;
+}
+}  // namespace
+
+// 仅抽取当前 BIG/SMALL 常数作为 legacy_reference，未知类型返回空。
+std::optional<roi::ArmorGeometry> Solver::legacy_reference_geometry(
+  ArmorType type, ArmorName name) const
+{
+  // 当前源码只有两种装甲尺寸常数；其余组合没有已核实的资产。
+  if (type != ArmorType::big && type != ArmorType::small) return std::nullopt;
+
+  const auto & points =
+    (type == ArmorType::big) ? BIG_ARMOR_POINTS : SMALL_ARMOR_POINTS;
+
+  roi::ArmorGeometry geometry;
+
+  // 物点：沿用当前常数，ID 按列出顺序（0..3）。
+  // 顺序本身属于点义的一部分，由 keypoint_definition_key 一并声明。
+  for (std::size_t i = 0; i < points.size(); ++i) {
+    core::ObjectFeaturePoint p;
+    p.id = static_cast<core::GeometryPointId>(i);
+    p.position_armor_m = {points[i].x, points[i].y, points[i].z};
+    geometry.pnp_object_points.push_back(p);
+  }
+
+  // 支撑区域：与 PnP 点相同（保守包络）。二者可以不同，但必须同刚体/版本。
+  for (const auto & p : points) {
+    geometry.roi_support_points_m.push_back({p.x, p.y, p.z});
+  }
+
+  // 倾角：当前源码的固定规则——前哨站 -15°，其余 +15°。
+  geometry.pitch_rad = (name == ArmorName::outpost) ? -15.0 * CV_PI / 180.0
+                                                    : 15.0 * CV_PI / 180.0;
+
+  // 明确标为旧参考：这不是新屏幕的确认几何。
+  geometry.evidence = core::GeometryEvidence::legacy_reference;
+  geometry.feature_kind = core::FeatureKind::legacy_lightbar_endpoints;
+
+  // 绑定实际权重与点义键，供 resolve_geometry 严格匹配。
+  geometry.compatible_observation.weights_key =
+    (type == ArmorType::big) ? "legacy_lightbar_big_armor_v1" : "legacy_lightbar_small_armor_v1";
+  geometry.compatible_observation.keypoint_definition_key =
+    "legacy_lightbar_endpoints_tl_tr_br_bl_v1";
+
+  geometry.definition_key =
+    std::string("legacy_") + ARMOR_TYPES[type] + "_" + ARMOR_NAMES[name];
+  geometry.class_mapping_key = "armor_properties_v1";
+  geometry.rigid_frame_key = "armor_rigid_v1";
+  geometry.armor_name = ARMOR_NAMES[name];
+  geometry.armor_type = ARMOR_TYPES[type];
+  geometry.evidence_key = "legacy_constants_from_solver_cpp";
+
+  return geometry;
+}
+
+std::optional<roi::ProjectedArmor> Solver::reproject_armor_checked(
+  const roi::ArmorPose & armor, const roi::ArmorGeometry & geometry,
+  const roi::FrameContext & frame, double min_depth_m) const
+{
+  // ---- 1. 输入合法性 ----
+  if (!finite3(armor.center_world_m) || !finite(armor.yaw_rad) || !finite(min_depth_m)) {
+    return std::nullopt;
+  }
+  if (!geometry.pitch_rad.has_value() || !finite(*geometry.pitch_rad)) {
+    // 倾角未知就不投影；不拿默认值猜安装姿态。
+    return std::nullopt;
+  }
+  if (geometry.roi_support_points_m.empty()) return std::nullopt;
+
+  // ---- 2. 使用本帧姿态，不改 R_gimbal2world_ ----
+  const Eigen::Matrix3d R_gimbal2world = gimbal2world_of(frame, R_gimbal2imubody_);
+
+  const double yaw = armor.yaw_rad;
+  const double pitch = *geometry.pitch_rad;
+
+  const double sin_yaw = std::sin(yaw), cos_yaw = std::cos(yaw);
+  const double sin_pitch = std::sin(pitch), cos_pitch = std::cos(pitch);
+
+  // 与既有 reproject_armor 完全相同的装甲→世界旋转约定。
+  const Eigen::Matrix3d R_armor2world{
+    {cos_yaw * cos_pitch, -sin_yaw, cos_yaw * sin_pitch},
+    {sin_yaw * cos_pitch, cos_yaw, sin_yaw * sin_pitch},
+    {-sin_pitch, 0, cos_pitch}};
+
+  const Eigen::Vector3d t_armor2world(armor.center_world_m[0], armor.center_world_m[1],
+                                      armor.center_world_m[2]);
+
+  const Eigen::Matrix3d R_armor2camera =
+    R_camera2gimbal_.transpose() * R_gimbal2world.transpose() * R_armor2world;
+  const Eigen::Vector3d t_armor2camera =
+    R_camera2gimbal_.transpose() * (R_gimbal2world.transpose() * t_armor2world - t_camera2gimbal_);
+
+  // ---- 3. 逐点检查相机深度，任何一点非正/非有限就整条失败 ----
+  roi::ProjectedArmor projected;
+  projected.model_index = armor.model_index;
+  projected.geometry_key = geometry.definition_key;
+
+  for (const auto & p : geometry.roi_support_points_m) {
+    if (!finite3(p)) return std::nullopt;
+
+    const Eigen::Vector3d point(p[0], p[1], p[2]);
+    const Eigen::Vector3d in_camera = R_armor2camera * point + t_armor2camera;
+
+    if (!finite(in_camera.x()) || !finite(in_camera.y()) || !finite(in_camera.z())) {
+      return std::nullopt;
+    }
+    // 严格大于：深度等于 min_depth_m 或更近都不投影。
+    if (!(in_camera.z() > min_depth_m)) return std::nullopt;
+
+    projected.camera_depth_m.push_back(in_camera.z());
+  }
+
+  // ---- 4. 统一投影一次（使用原图 K/D）----
+  cv::Vec3d rvec;
+  cv::Mat R_armor2camera_cv;
+  cv::eigen2cv(R_armor2camera, R_armor2camera_cv);
+  cv::Rodrigues(R_armor2camera_cv, rvec);
+  const cv::Vec3d tvec(t_armor2camera[0], t_armor2camera[1], t_armor2camera[2]);
+
+  std::vector<cv::Point3f> object_points;
+  object_points.reserve(geometry.roi_support_points_m.size());
+  for (const auto & p : geometry.roi_support_points_m) {
+    object_points.emplace_back(
+      static_cast<float>(p[0]), static_cast<float>(p[1]), static_cast<float>(p[2]));
+  }
+
+  std::vector<cv::Point2f> image_points;
+  cv::projectPoints(object_points, rvec, tvec, camera_matrix_, distort_coeffs_, image_points);
+
+  if (image_points.size() != object_points.size()) return std::nullopt;
+
+  for (const auto & q : image_points) {
+    if (!finite(q.x) || !finite(q.y)) return std::nullopt;
+    projected.support_points.push_back(core::PixelPoint{q.x, q.y});
+  }
+
+  return projected;
+}
+
+
+observation::PoseSolveResult Solver::solve_observations_checked(
+  const observation::ObservationBatch & batch, const core::GeometryContext & geometry) const
+{
+  observation::PoseSolveResult result;
+  result.key = batch.frame.key;
+
+  // 本帧姿态：只读取快照，不改 R_gimbal2world_。
+  const Eigen::Matrix3d R_gimbal2world = gimbal2world_of(batch.frame, R_gimbal2imubody_);
+
+  for (const auto & observation : batch.observations) {
+    // ---- 1. 解析几何：未知物点绝不调用 PnP ----
+    const auto resolution =
+      observation::resolve_geometry(observation, batch.definition, geometry);
+
+    result.geometry_resolutions.push_back(resolution);
+
+    if (!resolution.geometry.has_value() || !resolution.readiness.allow_pnp) {
+      result.rejected.push_back({observation.id, resolution.reason});
+      continue;
+    }
+
+    const auto & asset = *resolution.geometry;
+    const auto & points = observation.geometry.corners;
+
+    // 检测角点必须有限，否则 PnP 会返回垃圾。
+    bool corners_ok = true;
+    for (const auto & c : points) {
+      if (!finite(c.x) || !finite(c.y)) {
+        corners_ok = false;
+        break;
+      }
+    }
+    if (!corners_ok) {
+      result.rejected.push_back({observation.id, observation::Rejection::invalid_geometry});
+      continue;
+    }
+
+    // ---- 2. Join by physical ID, never by either vector's storage order. ----
+    // Current adapter supports exactly IDs 0..3. If explicit image features are
+    // present they are authoritative and must ALL be valid; no corners fallback.
+    std::array<const core::ObjectFeaturePoint *, 4> objects{};
+    bool correspondence_ok = asset.pnp_object_points.size() == 4;
+    for (const auto & point : asset.pnp_object_points) {
+      if (point.id >= objects.size() || objects[point.id]) { correspondence_ok=false; break; }
+      objects[point.id] = &point;
+    }
+    std::array<core::PixelPoint, 4> pixels = points;
+    if (!observation.physical_points.empty()) {
+      correspondence_ok = correspondence_ok && observation.physical_points.size() == 4;
+      std::array<bool, 4> seen{};
+      for (const auto & point : observation.physical_points) {
+        if (!point.valid || point.id >= seen.size() || seen[point.id] ||
+            !finite(point.position.x) || !finite(point.position.y)) {
+          correspondence_ok=false; break;
+        }
+        seen[point.id]=true;
+        pixels[point.id]=point.position;
+      }
+      for (bool valid : seen) correspondence_ok = correspondence_ok && valid;
+    }
+    for (const auto * point : objects) correspondence_ok = correspondence_ok && point != nullptr;
+    if (!correspondence_ok) {
+      result.rejected.push_back({observation.id, observation::Rejection::unknown_point_correspondence});
+      continue;
+    }
+    std::vector<cv::Point3f> object_points;
+    std::vector<cv::Point2f> image_points;
+    for (std::size_t id=0; id<4; ++id) {
+      const auto & xyz=objects[id]->position_armor_m;
+      object_points.emplace_back(static_cast<float>(xyz[0]),static_cast<float>(xyz[1]),static_cast<float>(xyz[2]));
+      image_points.emplace_back(static_cast<float>(pixels[id].x),static_cast<float>(pixels[id].y));
+    }
+
+    // ---- 3. 求多解：一个检测的多个解是备选解释，不是多条观测 ----
+    std::vector<cv::Mat> rvecs, tvecs;
+
+    int solutions = 0;
+    try {
+      solutions = cv::solvePnPGeneric(
+        object_points, image_points, camera_matrix_, distort_coeffs_, rvecs, tvecs,
+        false, cv::SOLVEPNP_IPPE);
+    } catch (const cv::Exception &) {
+      // OpenCV 对退化输入可能抛异常；视为本次求解失败，不向上传播。
+      result.rejected.push_back(
+        {observation.id, observation::Rejection::pnp_failed});
+      continue;
+    }
+
+    if (solutions <= 0 || rvecs.empty() || tvecs.empty()) {
+      result.rejected.push_back({observation.id, observation::Rejection::pnp_failed});
+      continue;
+    }
+
+    // ---- 4. 逐解检查深度/有限值，保留完整位姿 ----
+    const std::size_t usable =
+      std::min(static_cast<std::size_t>(solutions), std::min(rvecs.size(), tvecs.size()));
+
+    std::vector<observation::PoseHypothesis> local;
+    bool any_negative_depth = false;
+
+    for (std::size_t h = 0; h < usable; ++h) {
+      Eigen::Vector3d tvec;
+      cv::cv2eigen(tvecs[h], tvec);
+      if (!finite(tvec.x()) || !finite(tvec.y()) || !finite(tvec.z())) continue;
+
+      cv::Mat rmat;
+      cv::Rodrigues(rvecs[h], rmat);
+      Eigen::Matrix3d R_armor2camera;
+      cv::cv2eigen(rmat, R_armor2camera);
+
+      // ---- 5. 角点在相机系的最小深度：必须严格为正 ----
+      double min_depth = std::numeric_limits<double>::max();
+      for (const auto & p : asset.pnp_object_points) {
+        const Eigen::Vector3d point(p.position_armor_m[0], p.position_armor_m[1],
+                                    p.position_armor_m[2]);
+        const Eigen::Vector3d in_camera = R_armor2camera * point + tvec;
+        if (!finite(in_camera.z())) {
+          min_depth = std::numeric_limits<double>::lowest();
+          break;
+        }
+        min_depth = std::min(min_depth, in_camera.z());
+      }
+      if (min_depth <= 0) {
+        any_negative_depth = true;
+        continue;
+      }
+
+      observation::PoseHypothesis hypothesis;
+      hypothesis.observation_id = observation.id;
+      hypothesis.hypothesis_id = h;
+
+      // 装甲系 → 云台系 → 世界系
+      const Eigen::Matrix3d R_armor2gimbal = R_camera2gimbal_ * R_armor2camera;
+      const Eigen::Matrix3d R_armor2world = R_gimbal2world * R_armor2gimbal;
+      const Eigen::Vector3d xyz_in_gimbal = R_camera2gimbal_ * tvec + t_camera2gimbal_;
+      const Eigen::Vector3d xyz_in_world = R_gimbal2world * xyz_in_gimbal;
+
+      const Eigen::Vector3d ypd = tools::xyz2ypd(xyz_in_world);
+      const Eigen::Vector3d ypr_world = tools::eulers(R_armor2world, 2, 1, 0);
+
+      // 四维观测：yaw / pitch / distance / armor_yaw，与既有测量定义一致。
+      hypothesis.measurement = {ypd[0], ypd[1], ypd[2], ypr_world[0]};
+
+      hypothesis.translation_camera_m = {tvec.x(), tvec.y(), tvec.z()};
+      const Eigen::Quaterniond q(R_armor2camera);
+      hypothesis.q_armor_to_camera_wxyz = {
+        q.w(), q.x(), q.y(), q.z()};
+
+      hypothesis.minimum_corner_depth_m = min_depth;
+      hypothesis.geometry_key = asset.definition_key;
+
+      // 重投影误差：用真实 K/D 独立算一次，作为该解的诊断量。
+      std::vector<cv::Point2f> reprojected;
+      cv::projectPoints(
+        object_points, rvecs[h], tvecs[h], camera_matrix_, distort_coeffs_, reprojected);
+      double total = 0;
+      if (reprojected.size() == image_points.size()) {
+        for (std::size_t i = 0; i < image_points.size(); ++i) {
+          total += cv::norm(image_points[i] - reprojected[i]);
+        }
+        total /= static_cast<double>(image_points.size());
+      }
+      hypothesis.reprojection_error_px = total;
+
+      local.push_back(std::move(hypothesis));
+    }
+
+    if (local.empty()) {
+      // 所有解都被负深度或非有限值淘汰。
+      result.rejected.push_back(
+        {observation.id, any_negative_depth ? observation::Rejection::negative_depth
+                                            : observation::Rejection::non_finite_pose});
+      continue;
+    }
+
+    // 多个解全部保留：单帧无法确定哪个是正确 3D，交给整帧关联判别。
+    for (auto & h : local) result.hypotheses.push_back(std::move(h));
+  }
+
+  return result;
+}
+
+void Solver::apply_checked_pose(Armor & armor, const observation::PoseHypothesis & pose,
+                                const core::FrameContext & frame) const
+{
+  const auto & t = pose.translation_camera_m;
+  armor.xyz_in_gimbal = R_camera2gimbal_ * Eigen::Vector3d(t[0],t[1],t[2]) + t_camera2gimbal_;
+  armor.xyz_in_world = gimbal2world_of(frame, R_gimbal2imubody_) * armor.xyz_in_gimbal;
+  armor.ypd_in_world = tools::xyz2ypd(armor.xyz_in_world);
+  armor.ypr_in_world[0] = pose.measurement[3];
+  armor.pose_valid = armor.xyz_in_gimbal.allFinite() && armor.xyz_in_gimbal.norm() > 0;
+}
+
 }  // namespace auto_aim

@@ -1,0 +1,11 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -58,6 +58,8 @@
+     roi/pipeline.cpp
+     runtime/control.cpp
+     runtime/frame_processor.cpp
++    # [predictive ROI / G4-M08] 可回退的保守不确定性边界（默认关闭）。
++    roi/uncertainty.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)

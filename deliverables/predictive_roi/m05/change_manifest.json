@@ -1,0 +1,157 @@
+{
+  "module": "M05",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：观测连接、创新检验、关联与初始化提交",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/observation/association.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "9a6f03fe815694fed20c9f00c3a74291dc92596caa26de9404e348e65018c501"
+    },
+    {
+      "path": "tasks/auto_aim/observation/initialization.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "91a96835ba9ac482294018f0cf3f35dce2b3b7fe78b860fa0375a2bdf5098df1"
+    },
+    {
+      "path": "tasks/auto_aim/tracker.cpp",
+      "kind": "modified",
+      "before_sha256": "967dfb4c6a0d264d56489e8167350d44cf1d1af99f53a536f790f39f8775d050",
+      "after_sha256": "23f6cdb1b2f0cf75efe08b143e4426da4bd4a8cb162cdfdddd698757635dbb09"
+    }
+  ],
+  "tests": [
+    {
+      "name": "m05_initialization_provenance",
+      "covers": [
+        "g0_initialization_model_provenance"
+      ]
+    },
+    {
+      "name": "m05_association_one_to_one",
+      "covers": [
+        "g2_one_to_one_association",
+        "g2_same_class_two_vehicles",
+        "g2_class_geometry_compatibility",
+        "g2_unknown_candidate_isolation"
+      ]
+    },
+    {
+      "name": "m05_innovation_gating",
+      "covers": [
+        "g0_prior_innovation_statistics"
+      ]
+    },
+    {
+      "name": "m05_track_frame_transaction",
+      "covers": [
+        "g2_initialization_single_consumption",
+        "g2_unknown_candidate_isolation",
+        "one_formal_commit_per_frame"
+      ]
+    },
+    {
+      "name": "m05_rejection_no_refresh",
+      "covers": [
+        "g2_rejection_does_not_refresh_age",
+        "g2_geometry_revision_invalidates_prior"
+      ]
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m05 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "exit_code": 0,
+      "tests": "5/5"
+    }
+  },
+  "total_checks": 175,
+  "defects_found_and_fixed": [
+    "apply_accepted_observations 未设置 source_frame/state_time，后验沿用上一帧帧键，正式提交被 frame_mismatch 拒绝（表现为测量永远提交不上）",
+    "make_initial_estimate 用 definition_key 或标定键冒充 geometry_catalog_revision，使无版本记录的资产看起来版本已确认",
+    "prediction_only 由 Tracker 直接递增 ledger cursor，绕过账本只由正式提交维护的约束；改为不写账本",
+    "track_frame 把 PoseHypothesis 传给需要 ImageDetection 的 resolve_geometry，已改为按 observation_id 取回检测"
+  ],
+  "negative_controls": [
+    {
+      "break": "关闭 used_models 唯一性检查",
+      "detected_by": "m05_association_one_to_one",
+      "failures": 2
+    },
+    {
+      "break": "4 维 95% 阈值改成 0.711",
+      "detected_by": "m05_innovation_gating",
+      "failures": 4
+    },
+    {
+      "break": "无条件声称 measurement 提交",
+      "detected_by": "m05_rejection_no_refresh",
+      "failures": 2
+    },
+    {
+      "break": "初始化不记录消费 ID",
+      "detected_by": "m05_track_frame_transaction",
+      "failures": 5
+    },
+    {
+      "break": "删除定义键一致性检查",
+      "detected_by": "m05_initialization_provenance",
+      "failures": 2
+    }
+  ],
+  "interface_patch": {
+    "path": "patches/interface.patch",
+    "content": "空",
+    "reason": "M05 的六个接口与 Tracker 两个方法均已在框架阶段声明，未改动任何公共头文件"
+  },
+  "unverified": [
+    "noise/transform 参数的实际消费（等 M07 产出质量记录与噪声决策）",
+    "prediction_only 的正式提交（等 M00/M01 决定是否新增提交入口）",
+    "多装甲同一帧联合更新的端到端场景",
+    "max_observation_age 过旧观测的端到端用例",
+    "真实图像上的双解（ISPPE 镜像）判别"
+  ],
+  "required_assets": [
+    "新赛季屏幕物点坐标、倾角与刚体坐标系",
+    "带真值的实拍图像（用于 PnP 精度与关联正确率）",
+    "相机-云台外参复标数据"
+  ],
+  "honest_limitation": "全部几何均为 synthetic_test_asset 虚构合成屏；不声称已确认新赛季几何，不声称任何精度指标"
+}

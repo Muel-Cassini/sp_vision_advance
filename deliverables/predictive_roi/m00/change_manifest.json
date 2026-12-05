@@ -1,0 +1,292 @@
+{
+  "module": "M00",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P0 bootstrap + P1 配置/门控 + P2 离线核心 + P3 注册审计",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/config.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "25109435bca48cfb71fcab594ff50fbfeaac000cc76a9450dcd1eba88aa4a414"
+    },
+    {
+      "path": "tasks/auto_aim/runtime/configuration.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "d60e7ff641d595caa51a0ec8657693103188b2f7bb534dae6d10932b5109bb76"
+    },
+    {
+      "path": "tasks/auto_aim/roi/config_yaml.hpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "70b9b11908861f51f92fa564c913ef480c4542adf669757f0167872c87a21bfa"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/CMakeLists.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "dd507a1d6330b35feed461a7d022adfd76599bc87d81fa95b39491683884f2db"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/cmake/offline_core.cmake",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "2613dce04ae7826e624694c4875075099489561b741fd273df66ddd99a988a07"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_contract_invariants.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "dfb6df5cd70de4f11bcab3696fe34d6d1b394ef89f9c4a275fda0455ad6f167b"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_frozen_baseline_verify.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "aa64970099069713454a37c3db17644095852a8445aedf15d5ec2b604a77657e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_config_contract.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "427c0cf266b5bcc4dad9f825411585b5209c77111ba7124c0d54b243667e6e41"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_yaml_schema_probe.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "17586ee011ceccfdaeb2c870c5c9fcca394e0d9bc0246d5728f6fed47787bd4f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_config_loader.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "f73bd736f48b4b76b01e7e7fa1ee1ba77cc6d3c06b1b76b292fe1c16a62ab842"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_core_link_check.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "227c000eab40d731a07b7552687cc03c3e14856f7f44f34431c5b36bf7c63c59"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_core_isolation.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "1768d87c841884e4821c3e5963536874e2811792ee8f29c0c0e6507be853a8b5"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/CONTRACT_DECISIONS.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "cd3b6404288887da51562dfd7f10fbecc931616349645c754137619643fc88b9"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/HANDOFF.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "dad4d0f1a12473c91890682c69bfce244920b3152cb98894f98ff16f2ebbf440"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/FROZEN_BASELINE.json",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "8804611676204e24b0937eb1d4d25e7d38c2a43572fb06df74eb41e37813cf56"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/patches/build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "aa6e0e007ec4fe0bbdbbfdc028bbb7350df04ce2c4018d7a50a2c36a09834a42"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/patches/interface.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "96db8e54f96e7a87f49f928ed60598af517bf9db45b5607b1b0c603cf1094ea2"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/reference/REFERENCE.json",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "cba33545ff2730a373762741b020dba44a3a3599b2e05cb7732665ed6dad08b1"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/reference/aimer_upstream_reference.cpp.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "263bad3e110fab7adfe469181781bc856d36bd5e07aef635875eff112f017678"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/reference/target_upstream_reference.cpp.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "bda1ca30d70250bbf51b710f4d5583cf7bc641ef075454c705e1be62f6922eba"
+    },
+    {
+      "path": "tasks/auto_aim/CMakeLists.txt",
+      "kind": "modified",
+      "before_sha256": "d7bac64c17f50c2d1a1535c1c0c640886900023f5991779c52e36d11e39b8613",
+      "after_sha256": "4e9bd369fdb1fad4ddb1876c1b65216615320c85144b6430a6bb01c377a0291e",
+      "patch": "patches/build-integration.patch"
+    },
+    {
+      "path": "io/command.hpp",
+      "kind": "modified",
+      "before_sha256": "28b27a6af8f4a7ca4b0f137e93bf15317fa8b99c015f99e8810b44db3191fb7e",
+      "after_sha256": "d717a9e65f55b477810b8a3edff14f3347d21b4419772be5273505df9891fd1b",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "io/cboard.hpp",
+      "kind": "modified",
+      "before_sha256": "e849c751745081414c30c0e32fab297175ab4af6c79d096a66c72985dc90a503",
+      "after_sha256": "0488b01e2932afda1e5c03f0c1e4f229fe826222d5040fcf63cefd8045ab0c3a",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "tasks/auto_aim/aimer.hpp",
+      "kind": "modified",
+      "before_sha256": "5862ce87f6f093eb1b848c3f5be8d554f93d36232d748fb1ae8b17c4dc28df3d",
+      "after_sha256": "8a14bdc3fb467dfe0638735f0dd3477345c26429fd1cbb0734b62875f0a5e791",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m00/m00_registration_audit.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "313ebe63a72f40319698dc3381321206ab874ab816309795394f59df4a994ec7"
+    },
+    {
+      "path": "deliverables/predictive_roi/m00/REMAINING_SKIPPED.json",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "874c4851738681a527e18024d70cdfd4b6693da18a05437fa024a264aff50c99"
+    }
+  ],
+  "tests": [
+    {
+      "id": "m00_contract_invariants",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_contract"
+    },
+    {
+      "id": "m00_frozen_baseline_verify",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_contract"
+    },
+    {
+      "id": "m00_config_contract",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_contract"
+    },
+    {
+      "id": "m00_yaml_schema_probe",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_contract"
+    },
+    {
+      "id": "m00_config_loader",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour"
+    },
+    {
+      "id": "m00_core_link_check",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour"
+    },
+    {
+      "id": "m00_core_isolation",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour"
+    },
+    {
+      "id": "m00_registration_audit",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_contract",
+      "covers": [
+        "53 项四源一致性（无重复/无遗漏）",
+        "禁止静默移除待实现项",
+        "禁止把 SKIP 改成 echo PASS"
+      ]
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m00 --output-on-failure",
+  "asan_ubsan": {
+    "exit_code": 0,
+    "status": "passed",
+    "tests": "7/7"
+  },
+  "offline_core": {
+    "target": "m00_offline_core",
+    "objects": 14,
+    "excluded_sources": [
+      "io/cboard.cpp (linux/can.h)",
+      "io/camera.cpp (厂商SDK)",
+      "io/hikrobot/*",
+      "io/mindvision/*",
+      "io/usbcamera/*",
+      "io/dm_imu/*",
+      "io/gimbal/*",
+      "io/ros2/*",
+      "tasks/auto_aim/detector.cpp (既有fmt10枚举缺陷)",
+      "tasks/auto_aim/yolos/*.cpp (同上+OpenVINO)"
+    ],
+    "g4_symbols_in_core": 0
+  },
+  "unimplemented_symbols_owned_by_others": [
+    "evaluate_rotation_regime -> M06",
+    "core::validate_estimate -> M01",
+    "core::propagate_estimate -> M01",
+    "KinematicState::yaw_rate_rad_s -> M01",
+    "KinematicState::radius_m -> M01",
+    "Target::commit_cursor -> M01",
+    "Target::kinematic_snapshot -> M01",
+    "roi::prepare_frame -> M06",
+    "observation::associate_frame -> M05"
+  ],
+  "stage4_blocked": "阶段4 主体（接收并集成 M01-M10 补丁）无输入：deliverables 下仅 m00，无任何模块交付"
+}

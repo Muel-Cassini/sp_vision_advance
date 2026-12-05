@@ -1,0 +1,34 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 130
+    Start 130: round6_regressions
+
+130: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration/round6_regressions
+130: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25
+130: Test timeout computed to be: 10000000
+130: OUTPOST speed=8 yaw=0.251 expected=0.251 final_w=2.51
+130: OUTPOST speed=-8 yaw=-0.251 expected=-0.251 final_w=-2.51
+130: LOST_RECOVERY state=detecting commit=1 found=1 estimate=four generation=2
+130: CALIBRATED_PRODUCTION decisions=1 used=1 reason=
+130: UNBOUNDED_COMPATIBILITY quality=1 bound=0 update=0 crop=0
+130: round6: 75 checks 0 failures
+1/1 Test #130: round6_regressions ...............   Passed    0.86 sec
+
+The following tests passed:
+	round6_regressions
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+production_path    =   0.86 sec*proc (1 test)
+regression         =   0.86 sec*proc (1 test)
+
+Total Test time (real) =   0.86 sec

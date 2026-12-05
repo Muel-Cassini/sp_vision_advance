@@ -5,6 +5,7 @@
 
 #include <filesystem>
 
+#include "tasks/auto_aim/roi/network.hpp"
 #include "tools/img_tools.hpp"
 #include "tools/logger.hpp"
 
@@ -258,7 +259,9 @@ void YOLO11::draw_detections(
 void YOLO11::save(const Armor & armor) const
 {
   auto file_name = fmt::format("{:%Y-%m-%d_%H-%M-%S}", std::chrono::system_clock::now());
-  auto img_path = fmt::format("{}/{}_{}.jpg", save_path_, armor.name, file_name);
+  // fmt 10 不再隐式格式化枚举，显式取名字表中的字符串。
+  auto img_path = fmt::format(
+    "{}/{}_{}.jpg", save_path_, ARMOR_NAMES[static_cast<std::size_t>(armor.name)], file_name);
   cv::imwrite(img_path, tmp_img_);
 }
 
@@ -266,6 +269,106 @@ std::list<Armor> YOLO11::postprocess(
   double scale, cv::Mat & output, const cv::Mat & bgr_img, int frame_count)
 {
   return parse(scale, output, bgr_img, frame_count);
+}
+
+roi::NetworkDetections YOLO11::infer_and_decode_frame(const roi::PreparedNetworkInput & input)
+{
+  const auto & network_image = *input.bgr_u8_network_image;
+  if (network_image.empty()) return roi::NetworkDetections{input.transform.key};
+
+  ov::Tensor input_tensor(
+    ov::element::u8, {1, 640, 640, 3}, const_cast<unsigned char *>(network_image.data));
+
+  auto infer_request = compiled_model_.create_infer_request();
+  infer_request.set_input_tensor(input_tensor);
+  infer_request.infer();
+
+  auto output_tensor = infer_request.get_output_tensor();
+  auto output_shape = output_tensor.get_shape();
+  // 真实输出为 [1, 50, 8400]（4 + 38 类 + 8 关键点）；按分支自己的转置习惯解释。
+  cv::Mat output(
+    static_cast<int>(output_shape[1]), static_cast<int>(output_shape[2]), CV_32F,
+    output_tensor.data());
+
+  auto decoded = roi::decode_yolo11_output(output, input.transform.key);
+  decoded.definition.weights_key = model_path_;
+  decoded.definition.keypoint_definition_key = "yolo11_four_keypoints_sorted_v1";
+  return decoded;
+}
+
+std::list<Armor> YOLO11::finish_frame_armors(
+  const roi::ImageDetections & detections, const cv::Mat & original_image,
+  observation::CornerRefinementPolicy refinement)
+{
+  // v11 没有经过核实的灯条修正实现：任何要求修正的策略都在此之前被拒绝，
+  // 这里不会静默套用旧灯条算法。
+  (void)refinement;
+
+  std::list<Armor> armors;
+  for (const auto & detection : roi::filter_image_detections(
+         detections, score_threshold_, nms_threshold_).detections) {
+    std::vector<cv::Point2f> keypoints;
+    keypoints.reserve(4);
+    for (const auto & c : detection.geometry.corners) {
+      keypoints.emplace_back(static_cast<float>(c.x), static_cast<float>(c.y));
+    }
+    // 该分支自己的点序约定仍然生效，不能因新路径而绕过。
+    sort_keypoints(keypoints);
+
+    const auto & b = detection.geometry.box;
+    Armor armor(
+      detection.classes.class_id, static_cast<float>(detection.confidence),
+      cv::Rect(cvRound(b.x), cvRound(b.y), cvRound(b.width), cvRound(b.height)), keypoints,
+      cv::Point2f(0, 0));  // 坐标已恢复，禁止二次平移
+
+    if (!check_name(armor)) continue;
+    if (!check_type(armor)) continue;
+
+    armor.center_norm = get_center_norm(original_image, armor.center);
+    armor.observation_id = detection.id;
+    armors.push_back(std::move(armor));
+  }
+  return armors;
+}
+
+roi::DetectionFrame YOLO11::detect_frame(
+  const cv::Mat & original_image, const roi::FrameContext & frame,
+  const roi::DetectionPlan & plan, observation::CornerRefinementPolicy refinement)
+{
+  roi::DetectionFrame result;
+  result.key = frame.key;
+
+  const auto prepared = roi::prepare_network_input(original_image, frame, plan);
+  if (!prepared.input.has_value()) {
+    result.reason = prepared.reason;
+    result.executed_mode = roi::DetectionMode::skip;
+    return result;
+  }
+
+  result.inference_count = 1;
+  result.executed_mode = plan.mode;
+  result.transform = prepared.input->transform;
+
+  const auto decoded = infer_and_decode_frame(*prepared.input);
+
+  // 只恢复一次：此后全部为原图坐标。
+  const auto restored = roi::restore_to_original(decoded, prepared.input->transform);
+  if (!restored.detections.has_value()) {
+    result.reason = restored.reason;
+    return result;
+  }
+
+  result.evidence = restored.detections;
+  result.coordinates = roi::CoordinateStatus::original_image;
+  result.armors = finish_frame_armors(*restored.detections, original_image, refinement);
+  auto & evidence = result.evidence->detections;
+  evidence.erase(std::remove_if(evidence.begin(), evidence.end(), [&](const auto & detection) {
+    return std::none_of(result.armors.begin(), result.armors.end(), [&](const auto & armor) {
+      return armor.observation_id && *armor.observation_id == detection.id;
+    });
+  }), evidence.end());
+  result.reason = roi::Reason::none;
+  return result;
 }
 
 }  // namespace auto_aim

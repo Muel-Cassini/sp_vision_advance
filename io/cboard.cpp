@@ -1,5 +1,9 @@
 #include "cboard.hpp"
+#include "io/socketcan.hpp"
 
+#include <utility>
+
+#include "io/pose_history.hpp"
 #include "tools/math_tools.hpp"
 #include "tools/yaml.hpp"
 
@@ -10,7 +14,7 @@ CBoard::CBoard(const std::string & config_path)
   shoot_mode(ShootMode::left_shoot),
   bullet_speed(0),
   queue_(5000),
-  can_(read_yaml(config_path), std::bind(&CBoard::callback, this, std::placeholders::_1))
+  can_(std::make_unique<SocketCAN>(read_yaml(config_path), std::bind(&CBoard::callback, this, std::placeholders::_1)))
 // 注意: callback的运行会早于Cboard构造函数的完成
 {
   tools::logger()->info("[Cboard] Waiting for q...");
@@ -18,6 +22,8 @@ CBoard::CBoard(const std::string & config_path)
   queue_.pop(data_behind_);
   tools::logger()->info("[Cboard] Opened.");
 }
+
+CBoard::~CBoard() = default;
 
 Eigen::Quaterniond CBoard::imu_at(std::chrono::steady_clock::time_point timestamp)
 {
@@ -44,6 +50,15 @@ Eigen::Quaterniond CBoard::imu_at(std::chrono::steady_clock::time_point timestam
   return q_c;
 }
 
+std::optional<ImuAlignment> CBoard::imu_at_with_metadata(
+  std::chrono::steady_clock::time_point timestamp,
+  std::chrono::steady_clock::time_point deadline)
+{
+  const auto bracket = pose_history_.bracket_until(timestamp, deadline);
+  if (!bracket.before || !bracket.after) return std::nullopt;
+  return interpolate_pose(*bracket.before, *bracket.after, timestamp);
+}
+
 void CBoard::send(Command command) const
 {
   can_frame frame;
@@ -59,7 +74,7 @@ void CBoard::send(Command command) const
   frame.data[7] = (int16_t)(command.horizon_distance * 1e4);
 
   try {
-    can_.write(&frame);
+    can_->write(&frame);
   } catch (const std::exception & e) {
     tools::logger()->warn("{}", e.what());
   }
@@ -80,6 +95,10 @@ void CBoard::callback(const can_frame & frame)
       return;
     }
 
+    TimedImuSample sample;
+    sample.q_wxyz = {w, x, y, z};
+    sample.host_receive_time = timestamp;
+    pose_history_.append(sample);
     queue_.push({{w, x, y, z}, timestamp});
   }
 

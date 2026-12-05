@@ -1,0 +1,116 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review-asan
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review-asan
+      Start 120: dec04_replay_runtime
+      Start 105: g4_runtime_pipeline_integration
+      Start 130: round6_regressions
+      Start 124: round2_regressions
+ 1/45 Test #130: round6_regressions .........................   Passed    3.31 sec
+      Start 126: round3_regressions
+ 2/45 Test #105: g4_runtime_pipeline_integration ............   Passed    4.09 sec
+      Start 129: round5_async_regressions
+ 3/45 Test #124: round2_regressions .........................   Passed    4.52 sec
+      Start 127: round4_regressions
+ 4/45 Test #120: dec04_replay_runtime .......................   Passed    4.56 sec
+      Start 128: round5_regressions
+ 5/45 Test #126: round3_regressions .........................   Passed    1.74 sec
+      Start 108: dec04_armor
+ 6/45 Test #108: dec04_armor ................................   Passed    0.62 sec
+      Start  59: m00_config_loader
+ 7/45 Test #129: round5_async_regressions ...................   Passed    1.82 sec
+      Start  78: m04_evidence_only
+ 8/45 Test  #78: m04_evidence_only ..........................   Passed    0.09 sec
+      Start  84: m06_snapshot_query
+ 9/45 Test #127: round4_regressions .........................   Passed    2.32 sec
+      Start  70: m02_eligibility
+10/45 Test  #70: m02_eligibility ............................   Passed    0.08 sec
+      Start  77: m04_pnp_ambiguity
+11/45 Test  #77: m04_pnp_ambiguity ..........................   Passed    0.10 sec
+      Start  95: m07_sample_budget
+12/45 Test  #95: m07_sample_budget ..........................   Passed    0.08 sec
+      Start  98: m08_uncertainty_floor_and_missing_errors
+13/45 Test #128: round5_regressions .........................   Passed    3.19 sec
+      Start 121: dec04_runtime_logging
+14/45 Test  #59: m00_config_loader ..........................   Passed    2.38 sec
+      Start  82: m05_track_frame_transaction
+15/45 Test  #82: m05_track_frame_transaction ................   Passed    0.10 sec
+      Start 101: m09_resolution_joint_pixels
+16/45 Test #121: dec04_runtime_logging ......................   Passed    0.68 sec
+      Start 104: m10_quality_legacy_noise
+17/45 Test #104: m10_quality_legacy_noise ...................   Passed    0.09 sec
+      Start  86: m06_aimer_rotation_policy
+18/45 Test  #84: m06_snapshot_query .........................   Passed    2.64 sec
+      Start  69: m02_time_mapping
+19/45 Test  #69: m02_time_mapping ...........................   Passed    0.07 sec
+      Start 102: m09_async_frame_asset_binding
+20/45 Test  #98: m08_uncertainty_floor_and_missing_errors ...   Passed    2.15 sec
+      Start  75: m04_geometry_binding
+21/45 Test  #75: m04_geometry_binding .......................   Passed    0.08 sec
+      Start  66: m01_transaction
+22/45 Test  #66: m01_transaction ............................   Passed    0.08 sec
+      Start 118: dec04_nonempty_commit
+23/45 Test #101: m09_resolution_joint_pixels ................   Passed    1.49 sec
+      Start  81: m05_innovation_gating
+24/45 Test  #81: m05_innovation_gating ......................   Passed    0.06 sec
+      Start  79: m05_initialization_provenance
+25/45 Test  #79: m05_initialization_provenance ..............   Passed    0.06 sec
+      Start  83: m05_rejection_no_refresh
+26/45 Test  #83: m05_rejection_no_refresh ...................   Passed    0.11 sec
+      Start 113: dec04_postprocess_contract
+27/45 Test #118: dec04_nonempty_commit ......................   Passed    0.51 sec
+      Start 109: dec04_timing
+28/45 Test #109: dec04_timing ...............................   Passed    0.15 sec
+      Start 115: dec04_switched_target
+29/45 Test #115: dec04_switched_target ......................   Passed    0.15 sec
+      Start 116: dec04_prediction_control
+30/45 Test  #86: m06_aimer_rotation_policy ..................   Passed    1.80 sec
+      Start 119: dec04_sample_clip
+31/45 Test #116: dec04_prediction_control ...................   Passed    0.15 sec
+      Start 110: dec04_shoot_mode
+32/45 Test #113: dec04_postprocess_contract .................   Passed    0.53 sec
+      Start 117: dec04_capture_adapter
+33/45 Test #119: dec04_sample_clip ..........................   Passed    0.14 sec
+      Start 122: dec04_control_binding
+34/45 Test #110: dec04_shoot_mode ...........................   Passed    0.14 sec
+      Start 111: dec04_ros_position
+35/45 Test #117: dec04_capture_adapter ......................   Passed    0.14 sec
+      Start 112: dec04_decoder_ids
+36/45 Test #122: dec04_control_binding ......................   Passed    0.15 sec
+      Start 114: dec04_sample_budget
+37/45 Test #111: dec04_ros_position .........................   Passed    0.16 sec
+      Start 125: sentry_entry_compile
+38/45 Test #112: dec04_decoder_ids ..........................   Passed    0.15 sec
+      Start  87: m06_roi_bounds
+39/45 Test #125: sentry_entry_compile .......................   Passed    0.03 sec
+      Start  99: m08_uncertainty_jacobian_reference
+40/45 Test #114: dec04_sample_budget ........................   Passed    0.15 sec
+      Start 103: m09_localizer_asset_and_budget_gate
+41/45 Test #102: m09_async_frame_asset_binding ..............   Passed    2.06 sec
+      Start 131: round7_regressions
+42/45 Test  #87: m06_roi_bounds .............................   Passed    0.80 sec
+43/45 Test  #99: m08_uncertainty_jacobian_reference .........   Passed    1.40 sec
+44/45 Test #103: m09_localizer_asset_and_budget_gate ........   Passed    2.37 sec
+45/45 Test #131: round7_regressions .........................   Passed    3.62 sec
+
+100% tests passed, 0 tests failed out of 45
+
+Label Time Summary:
+compile              =   0.03 sec*proc (1 test)
+config               =   2.38 sec*proc (1 test)
+integration          =   4.09 sec*proc (1 test)
+m00                  =   2.38 sec*proc (1 test)
+m01                  =   0.08 sec*proc (1 test)
+m02                  =   0.15 sec*proc (2 tests)
+m04                  =   0.27 sec*proc (3 tests)
+m08                  =   3.55 sec*proc (2 tests)
+m09                  =   5.91 sec*proc (3 tests)
+m10                  =   0.09 sec*proc (1 test)
+p1_core              =   0.50 sec*proc (6 tests)
+p1_implementation    =   2.38 sec*proc (1 test)
+p1_quality           =   0.09 sec*proc (1 test)
+p4_conditional       =  13.64 sec*proc (7 tests)
+production_entry     =   0.03 sec*proc (1 test)
+production_path      =  28.90 sec*proc (22 tests)
+regression           =  28.90 sec*proc (22 tests)
+yaml                 =   4.52 sec*proc (1 test)
+
+Total Test time (real) =  14.40 sec

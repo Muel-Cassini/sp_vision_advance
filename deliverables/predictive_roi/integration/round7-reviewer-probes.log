@@ -1,0 +1,5 @@
+SKIPPED_RECOVERY skipped=1 reason=4 recovery_permitted=0
+LOCALIZER inference=1 rejected=0
+LOCALIZER_RESTORE actual_y=593.1428571429 expected_y=593.1428571429 error_px=0.0000000000
+EDGE_MIN_CROP valid=1 size=64x69 configured=64x64
+review round7: 9 assertions, 0 failures

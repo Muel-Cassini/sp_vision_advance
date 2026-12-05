@@ -4,6 +4,8 @@
 #include <Eigen/Dense>
 #include <opencv2/opencv.hpp>
 #include <string>
+#include <optional>
+#include <cstdint>
 #include <vector>
 
 namespace auto_aim
@@ -79,6 +81,8 @@ struct Lightbar
 
 struct Armor
 {
+  // V2 框架：新分支传播观测 ID，供过滤后与类别/质量记录连接；原路径可空。
+  std::optional<std::uint64_t> observation_id;
   Color color;
   Lightbar left, right;     //used to be const
   cv::Point2f center;       // 不是对角线交点，不能作为实际中心！
@@ -92,10 +96,10 @@ struct Armor
   ArmorType type;
   ArmorName name;
   ArmorPriority priority;
-  int class_id;
+  int class_id = -1;
   cv::Rect box;
   cv::Mat pattern;
-  double confidence;
+  double confidence = 0;
   bool duplicated;
 
   Eigen::Vector3d xyz_in_gimbal;  // 单位：m
@@ -104,6 +108,7 @@ struct Armor
   Eigen::Vector3d ypr_in_world;   // 单位：rad
   Eigen::Vector3d ypd_in_world;   // 球坐标系
 
+  bool pose_valid = false;
   double yaw_raw;  // rad
 
   Armor(const Lightbar & left, const Lightbar & right);

@@ -1,0 +1,141 @@
+{
+  "module": "M07",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 可并行：调试日志、有界样本、回放评估（软件部分）",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/debug.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "536c5d34681fff70cd90588876d9649422120739ad8ba5cab4721059bc7e19ee"
+    },
+    {
+      "path": "tasks/auto_aim/data/session.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "61c38ea9acfc7830622ece7c018f910658bd7cf853de2733b529ba72128855b4"
+    },
+    {
+      "path": "tasks/auto_aim/evaluation/replay.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "d22e4a349ce2160ccd88103213a5fb02520919739b83c9180a66e2a5047cac0b"
+    }
+  ],
+  "tests": [
+    {
+      "name": "m07_debug_record",
+      "covers": [
+        "overlay_readonly",
+        "jsonl_null_timings"
+      ]
+    },
+    {
+      "name": "m07_sample_budget",
+      "covers": [
+        "g3_bounded_sample_collection",
+        "g3_sample_buffer_budget"
+      ]
+    },
+    {
+      "name": "m07_session_split",
+      "covers": [
+        "g4_session_split_and_manifest"
+      ]
+    },
+    {
+      "name": "m07_replay_scope",
+      "covers": [
+        "g4_replay_isolation_and_metric_scope"
+      ]
+    }
+  ],
+  "total_checks": 147,
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m07 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "exit_code": 0,
+      "tests": "4/4"
+    }
+  },
+  "negative_controls": [
+    {
+      "break": "未测量耗时写 0.000000",
+      "detected_by": "m07_debug_record",
+      "failures": 5
+    },
+    {
+      "break": "禁用采样仍创建目录",
+      "detected_by": "m07_sample_budget",
+      "failures": 1
+    },
+    {
+      "break": "忽略磁盘字节上限",
+      "detected_by": "m07_sample_budget",
+      "failures": 1
+    },
+    {
+      "break": "不报告跨场次重复原图",
+      "detected_by": "m07_session_split",
+      "failures": 2
+    },
+    {
+      "break": "不区分验证域输出硬件延迟",
+      "detected_by": "m07_replay_scope",
+      "failures": 4
+    }
+  ],
+  "interface_patch": {
+    "path": "patches/interface.patch",
+    "content": "空",
+    "reason": "five interfaces 与 SampleCollector/ReplayRunner 均已在框架阶段声明，未改动公共头文件"
+  },
+  "unverified": [
+    "ReplayRunner::run 的真实闭环（依赖 M06 的 FrameProcessor/调度器/控制历史）",
+    "真实录像上的调试图可读性",
+    "多线程并发采集的长时间稳定性",
+    "SampleTrigger 的前后片段窗口（pre_event_duration/post_event_duration 未实现）",
+    "periodic_full 的真实调度语义（依赖 M06）"
+  ],
+  "required_assets": [
+    "带独立标注的真实录像",
+    "目标硬件（用于产生真实的 P50/P95/P99）",
+    "实车采集数据（vehicle 域）"
+  ],
+  "honest_limitation": "无任何真实录像/标注/目标硬件测量；ReplayRunner 明确标注 not_executed，所有性能与精度指标为空"
+}

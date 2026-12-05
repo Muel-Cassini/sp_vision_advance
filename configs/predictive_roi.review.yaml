@@ -1,0 +1,115 @@
+# V4 整体框架审阅样例：全部加载/算法/编排函数仍仅声明，不改变当前运行入口。
+# 不能独立替代 sentry.yaml；以下阈值只供讨论，未标定/未验证。
+pipeline:
+  profile: corrected_baseline  # 仍走 PnP 位姿更新；缺几何时只检测/采样
+  revision: review-v4
+
+initialization:
+  model_rules: []  # 未确认新装甲：不猜armor_count、radius、P0或安装模型
+
+control:
+  allow_prediction_only: false  # 待依原控制策略确认；C/R保持完全相同
+  maximum_observation_age_ms: 80  # 仅讨论值，未做实车验收
+
+geometry:
+  policy: require_confirmed
+  use: deployment
+  compatibility_dataset_key: null
+  catalog_revision: null
+  definitions: []  # 新屏结构未知：不填写旧物点、尺寸、倾角或装甲数量作为新屏事实
+  # 旧模型实验另用 allow_legacy_reference + legacy_compatibility_experiment，记录旧数据集键。
+  # 必须加载显式绑定旧权重/点序/映射的资产；不能仅靠这些字段证明视频中是旧装甲。
+  # 已确认的新定义须有物点ID、原图点语义、刚体坐标、安装模型和证据版本。
+  # roi_support_points_m 与 pnp_object_points 可不同，但必须共享坐标系/几何版本。
+
+localization:
+  corner_refinement: detector_only  # 未知点阵屏不能自动使用 legacy_lightbar
+  # detector_only 仅指定点来源，不确认旧权重能检测新屏或输出正确物理角点。
+
+frame_policy:
+  observation_time_policy: require_verified
+  crop_time_policy: require_verified
+  max_pose_age_ms: 20
+  max_alignment_error_ms: 3
+  max_processing_age_ms: 80
+
+time_calibration:
+  camera_receive_minus_exposure_ms: null
+  image_time_error_bound_ms: null
+  imu_receive_minus_sample_ms: null
+  imu_time_error_bound_ms: null
+  evidence_key: null  # 严格策略下，缺证据不能自动变为曝光对齐
+
+association:
+  nis_upper_probability: 0.95  # 当前4维上阈值约9.488，不能把0.711照搬过来
+  max_reprojection_error_px: null  # corrected启动前必须给出可验证的阈值
+  min_camera_depth_m: 0.05
+  max_observation_age_ms: 80
+  retain_class_evidence: true
+  class_compatibility_policy_key: null  # 依实际类别/尺寸/点序规则确认，不猜新装甲
+
+predictive_roi:
+  enabled: false
+  max_prior_age_ms: 80
+  max_prediction_dt_ms: 80
+  recover_after_miss_ms: 40
+  global_search_interval_ms: 250
+  padding_ratio: 1.5
+  min_padding_px: 32
+  min_crop_width: 64
+  min_crop_height: 64
+  max_crop_area_ratio: 0.85
+  min_camera_depth_m: 0.05
+  miss_expansion_px_per_second: 800
+  fixed_network_width: 640
+  fixed_network_height: 640
+
+uncertainty_roi:
+  enabled: false
+  model: conservative_envelope
+  minimum_model_margin_px: null
+  sigma_multiplier: null
+  switch_margin_px: null
+  recovery_hold_ms: null
+  # 姿态/时间误差未知不能填零；默认不声称概率覆盖。
+
+input_schedule:
+  enabled: false
+  variants: []  # 缺少已校验实际张量/解码的320等兼容资产，不只改resize
+  full_search_variant_key: null
+  minimum_feature_span_network_px: null
+  switch_hysteresis_ratio: null
+  minimum_hold_time_ms: null
+  maximum_quality_age_ms: null
+  # 所有档位提前加载/编译/预热；逐帧禁止reshape/compile。
+
+measurement_noise:
+  calibrated_noise_enabled: false
+  assets: []  # 无独立定位误差标定，只记录输入尺寸/缩放/质量，沿用原几何R
+
+local_keypoint_model:
+  enabled: false
+  asset: null  # 没有新屏局部定位模型或标签，不冒充已经训练
+  maximum_inferences_per_frame: null  # G4额外网络预算，G3为0并单独计耗时
+
+dataset_session:
+  session_key: null  # 启用采样前明确独立拍摄场次
+  split: unassigned
+  # 先按场次划分，再生成全图/扰动ROI；输出不是标签。
+
+# 非法组合：upstream_reference + predictive_roi.enabled=true，启动验证应拒绝。
+# C/R共用时间策略/几何R/关联实现/权重；不能关ROI时把修复也关掉。
+# 空几何目录时即使请求ROI，也须全图且拒绝PnP更新；回全图不会补出几何信息。
+# 只有真实PnP观测成功提交后才可建立后续ROI先验；像素域EKF本轮不提供开关。
+# bounded_receive_time_compatibility 只在已有偏移和误差依据后讨论，不自动提升时间语义。
+roi_samples:
+  enabled: false
+  output_directory: records/predictive_roi
+  max_total_bytes: 1073741824
+  max_events: 200
+  max_buffer_bytes: 67108864
+  max_buffer_frames: 128
+  min_event_interval_ms: 500
+  pre_event_duration_ms: 200
+  post_event_duration_ms: 300
+  low_confidence_threshold: 0.8

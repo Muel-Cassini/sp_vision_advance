@@ -1,0 +1,8 @@
+WRONG_IMU_QUERY quality=0 update=0 crop=0
+IMU_GAP quality=3 update=0 crop=0
+CANDIDATE_RADIUS r=-0.235812 validation=2
+INVALID_POSTERIOR written=0 failure=10 found=0 estimate=0 nis=0.00351484
+PRIORITY written=1 name=three consumed=1
+PARTIAL_MODEL written=1 found=1 estimate=1
+UNSUPPORTED_CORRECTED_FULL issues=5
+round5: 7 checks 0 failures

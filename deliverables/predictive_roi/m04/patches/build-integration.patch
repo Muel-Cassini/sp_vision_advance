@@ -1,0 +1,14 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -39,6 +39,10 @@ add_library(auto_aim OBJECT
+     # [predictive ROI / M03] 一次裁剪与坐标恢复、后端输入/能力校验。
+     roi/transform.cpp
+     roi/network.cpp
++    # [predictive ROI / M04] 几何资产、受检 PnP 与支撑区域投影。
++    core/geometry.cpp
++    observation/geometry_resolver.cpp
++    # solver.cpp 已在既有源列表中，无需重复添加。
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

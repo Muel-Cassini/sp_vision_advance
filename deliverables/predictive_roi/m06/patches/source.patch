@@ -1,0 +1,1355 @@
+--- /dev/null
++++ b/tasks/auto_aim/roi/snapshot.cpp
+@@ -0,0 +1,121 @@
++#include "snapshot.hpp"
++
++#include <cmath>
++
++#include "tasks/auto_aim/core/estimate.hpp"
++
++namespace auto_aim::roi
++{
++namespace
++{
++// 只读检查：这份快照是否还能用来预测到本帧。
++// 任何一条不满足都回全图，绝不用"小协方差"当可用性证明。
++Reason check_snapshot_validity(
++  const TrackingSnapshot & snapshot, const FrameContext & frame,
++  const core::FrameEligibility & eligibility, const core::GeometryContext & geometry,
++  const RoiConfig & config)
++{
++  // ---- 1. 本帧资格 ----
++  // 裁剪资格与更新资格是分开的：姿态可用但时间未核实，也可能只允许检测。
++  if (!eligibility.allow_predictive_crop) {
++    if (!eligibility.allow_state_update) return Reason::pose_unavailable;
++    return Reason::unverified_time_alignment;
++  }
++
++  // ---- 2. 快照本身合法 ----
++  if (core::validate_estimate(snapshot) != core::EstimateFailure::none) {
++    return Reason::invalid_target;
++  }
++  if (snapshot.initialization != core::Initialization::valid) return Reason::invalid_target;
++  if (snapshot.model.armor_count < 2 || snapshot.model.armor_count > 4) {
++    return Reason::invalid_target;
++  }
++
++  // ---- 3. 标定必须一致 ----
++  if (
++    !snapshot.calibration_key.empty() && !frame.calibration_key.empty() &&
++    snapshot.calibration_key != frame.calibration_key) {
++    return Reason::calibration_mismatch;
++  }
++
++  // ---- 4. 几何必须在当前目录中且仍允许投影 ----
++  if (
++    snapshot.model.geometry.definition_key.empty() ||
++    geometry.catalog.definitions.empty()) {
++    // 未知几何：只检测，不做预测裁剪。
++    return Reason::geometry_unconfirmed;
++  }
++
++  const core::ArmorGeometry * resolved = nullptr;
++  for (const auto & definition : geometry.catalog.definitions) {
++    if (definition.definition_key == snapshot.model.geometry.definition_key) {
++      resolved = &definition;
++      break;
++    }
++  }
++  if (resolved == nullptr) {
++    // 目录版本变更使旧先验失效。
++    return Reason::geometry_definition_mismatch;
++  }
++
++  const core::GeometryReadiness readiness = core::evaluate_geometry_readiness(*resolved, geometry);
++  if (!readiness.allow_predictive_projection) {
++    // 合法 PnP 但缺 ROI 支撑：不是"错"，只是不能裁剪。
++    return Reason::missing_roi_support;
++  }
++
++  // ---- 5. 时间：只能用已知的观测时刻，且不允许负 dt ----
++  // EstimateSnapshot::last_accepted_observation_time 是 TimePoint（非 optional）。
++  // 默认构造的零值代表"从未有过真实观测"：用 epoch 判断而不是猜。
++  if (snapshot.last_accepted_observation_time == core::TimePoint{}) {
++    return Reason::missing_observation_time;
++  }
++  const Seconds observation_age =
++    frame.timing.image_time - snapshot.last_accepted_observation_time;
++  if (observation_age.count() < 0) {
++    // 图像时刻早于最后一次观测：时钟/顺序问题，禁止负 dt。
++    return Reason::negative_prediction_dt;
++  }
++
++  if (config.max_prior_age.has_value() && observation_age > *config.max_prior_age) {
++    return Reason::stale_prior;
++  }
++  if (config.max_prediction_dt.has_value()) {
++    const Seconds prediction_dt = frame.timing.image_time - snapshot.state_time;
++    if (prediction_dt.count() < 0) return Reason::negative_prediction_dt;
++    if (prediction_dt > *config.max_prediction_dt) return Reason::stale_prior;
++  }
++
++  return Reason::none;
++}
++}  // namespace
++
++PredictionResult predict_to_frame(
++  const TrackingSnapshot & snapshot, const FrameContext & frame,
++  const core::FrameEligibility & eligibility, const core::GeometryContext & geometry,
++  const RoiConfig & config)
++{
++  PredictionResult result;
++  result.key = frame.key;
++
++  const Reason reason = check_snapshot_validity(snapshot, frame, eligibility, geometry, config);
++  if (reason != Reason::none) {
++    result.reason = reason;
++    return result;
++  }
++
++  // ---- 纯预测：复用 core::propagate_estimate，绝不另写运动方程 ----
++  const core::EstimateResult propagated =
++    core::propagate_estimate(snapshot, frame.timing.image_time);
++  if (!propagated.estimate.has_value() || propagated.reason != core::EstimateFailure::none) {
++    result.reason = Reason::invalid_target;
++    return result;
++  }
++
++  // 传播后的预测只用于 ROI 查询：不改正式滤波、不改观测时间、不改代次。
++  result.estimate = *propagated.estimate;
++  result.reason = Reason::none;
++  return result;
++}
++
++}  // namespace auto_aim::roi
+--- /dev/null
++++ b/tasks/auto_aim/roi/predictor.cpp
+@@ -0,0 +1,210 @@
++#include "predictor.hpp"
++
++#include <algorithm>
++#include <cmath>
++#include <string>
++#include <vector>
++
++#include "tasks/auto_aim/core/estimate.hpp"
++#include "tasks/auto_aim/solver.hpp"
++
++namespace auto_aim::roi
++{
++std::vector<ArmorPose> enumerate_candidate_armors(const core::EstimateSnapshot & predicted)
++{
++  // 复用 core 的实现：它已与 Target 的 h_armor_xyz 逐项一致，
++  // 不在这里写第二份"四块装甲"的几何。
++  return core::enumerate_model_armors(predicted);
++}
++
++ProjectionResult project_candidate_armors(
++  const core::EstimateSnapshot & predicted, const Solver & solver, const FrameContext & frame,
++  const RoiConfig & config)
++{
++  ProjectionResult result;
++  result.key = frame.key;
++  result.target_generation = predicted.target_generation;
++  result.geometry_catalog_revision = predicted.model.geometry_catalog_revision;
++
++  // ---- 1. 先验证模型/安装几何 ----
++  if (core::validate_estimate(predicted) != core::EstimateFailure::none) {
++    result.reason = Reason::invalid_target;
++    return result;
++  }
++  if (predicted.model.geometry.definition_key.empty()) {
++    result.reason = Reason::geometry_unconfirmed;
++    return result;
++  }
++  if (!predicted.model.geometry.pitch_rad.has_value()) {
++    // 倾角未知就不投影：不拿默认值猜安装姿态。
++    result.reason = Reason::geometry_unconfirmed;
++    return result;
++  }
++
++  const auto candidates = enumerate_candidate_armors(predicted);
++  if (candidates.empty()) {
++    result.reason = Reason::no_projectable_candidates;
++    return result;
++  }
++
++  // 深度下限必须有配置；没有就不猜一个"看起来安全"的值。
++  if (!config.min_camera_depth_m.has_value()) {
++    result.reason = Reason::invalid_configuration;
++    return result;
++  }
++
++  // ---- 2. 包所有可投影候选的固定支撑区域 ----
++  for (std::size_t index = 0; index < candidates.size(); ++index) {
++    const auto & pose = candidates[index];
++
++    const auto projected = solver.reproject_armor_checked(
++      pose, predicted.model.geometry, frame, *config.min_camera_depth_m);
++
++    if (!projected.has_value()) {
++      // 该候选投影失败：记录并继续，不因为一块装甲失败就丢掉其余候选。
++      result.rejected_indices.push_back(index);
++      continue;
++    }
++
++    ProjectedArmor armor;
++    armor.model_index = index;
++    armor.geometry_key = predicted.model.geometry.definition_key;
++    armor.support_points = projected->support_points;
++    armor.camera_depth_m = projected->camera_depth_m;
++    result.candidates.push_back(std::move(armor));
++  }
++
++  if (result.candidates.empty()) {
++    result.reason = Reason::invalid_projection;
++    return result;
++  }
++
++  result.reason = Reason::none;
++  return result;
++}
++
++RoiBoundsResult build_roi_bounds(
++  const ProjectionResult & projection, const FrameContext & frame,
++  Seconds time_since_accepted_observation, const RoiConfig & config)
++{
++  RoiBoundsResult result;
++  result.key = frame.key;
++
++  if (projection.candidates.empty()) {
++    result.reason = projection.reason != Reason::none ? projection.reason
++                                                      : Reason::no_projectable_candidates;
++    return result;
++  }
++
++  // ---- 1. 联合包围盒：包含**所有**候选的固定支撑点 ----
++  // 不能只框"当前瞄准的那一块"：切换装甲时目标会整块跳出 ROI。
++  double min_x = std::numeric_limits<double>::max();
++  double min_y = std::numeric_limits<double>::max();
++  double max_x = std::numeric_limits<double>::lowest();
++  double max_y = std::numeric_limits<double>::lowest();
++  std::size_t total_points = 0;
++
++  for (const auto & candidate : projection.candidates) {
++    for (const auto & point : candidate.support_points) {
++      if (!std::isfinite(point.x) || !std::isfinite(point.y)) continue;
++      min_x = std::min(min_x, point.x);
++      min_y = std::min(min_y, point.y);
++      max_x = std::max(max_x, point.x);
++      max_y = std::max(max_y, point.y);
++      ++total_points;
++    }
++  }
++
++  if (total_points == 0) {
++    result.reason = Reason::invalid_projection;
++    return result;
++  }
++
++  // ---- 2. padding：必须来自配置 ----
++  if (!config.padding_ratio.has_value() || !config.min_padding_px.has_value()) {
++    result.reason = Reason::invalid_configuration;
++    return result;
++  }
++
++  const double width = max_x - min_x;
++  const double height = max_y - min_y;
++  const double base = std::max(width, height);
++
++  // 真实漏检时长扩张：按**持续时间**而不是帧计数。
++  double expansion_px = *config.min_padding_px + base * *config.padding_ratio;
++  if (
++    config.miss_expansion_px_per_second.has_value() && time_since_accepted_observation.count() > 0) {
++    expansion_px +=
++      *config.miss_expansion_px_per_second * time_since_accepted_observation.count();
++  }
++
++  int x0 = static_cast<int>(std::floor(min_x - expansion_px));
++  int y0 = static_cast<int>(std::floor(min_y - expansion_px));
++  int x1 = static_cast<int>(std::ceil(max_x + expansion_px));
++  int y1 = static_cast<int>(std::ceil(max_y + expansion_px));
++
++  // ---- 3. 裁到图像边界（半开区间）----
++  const int image_width = frame.original_size.width;
++  const int image_height = frame.original_size.height;
++  if (image_width <= 0 || image_height <= 0) {
++    result.reason = Reason::empty_image;
++    return result;
++  }
++
++  const bool fully_outside = x1 <= 0 || y1 <= 0 || x0 >= image_width || y0 >= image_height;
++  if (fully_outside) {
++    // 投影点全在画面外：ROI 没有意义，回全图。
++    result.reason = Reason::invalid_roi;
++    return result;
++  }
++
++  x0 = std::max(x0, 0);
++  y0 = std::max(y0, 0);
++  x1 = std::min(x1, image_width);
++  y1 = std::min(y1, image_height);
++
++  // ---- 4. 最小尺寸 ----
++  const int crop_width = x1 - x0;
++  const int crop_height = y1 - y0;
++
++  if (config.min_crop_size.has_value()) {
++    const int minimum_width = config.min_crop_size->width;
++    const int minimum_height = config.min_crop_size->height;
++    if (crop_width < minimum_width || crop_height < minimum_height) {
++      // 扩到最小尺寸，仍然以原包围盒为中心并裁到画面内。
++      const int center_x = (x0 + x1) / 2;
++      const int center_y = (y0 + y1) / 2;
++      const int half_width = std::max(minimum_width, crop_width) / 2;
++      const int half_height = std::max(minimum_height, crop_height) / 2;
++
++      x0 = std::max(center_x - half_width, 0);
++      y0 = std::max(center_y - half_height, 0);
++      x1 = std::min(center_x + half_width, image_width);
++      y1 = std::min(center_y + half_height, image_height);
++    }
++  }
++
++  const int final_width = x1 - x0;
++  const int final_height = y1 - y0;
++  if (final_width <= 0 || final_height <= 0) {
++    result.reason = Reason::invalid_roi;
++    return result;
++  }
++
++  // ---- 5. 最大面积占比 ----
++  if (config.max_crop_area_ratio.has_value()) {
++    const double area_ratio = static_cast<double>(final_width) * final_height /
++                              (static_cast<double>(image_width) * image_height);
++    if (area_ratio > *config.max_crop_area_ratio) {
++      // ROI 几乎等于全图：裁切的收益不存在，而且引入边界风险 → 回全图。
++      result.reason = Reason::excessive_roi_area;
++      return result;
++    }
++  }
++
++  result.crop = CropRect{x0, y0, final_width, final_height};
++  result.reason = Reason::none;
++  return result;
++}
++
++}  // namespace auto_aim::roi
+--- /dev/null
++++ b/tasks/auto_aim/roi/scheduler.cpp
+@@ -0,0 +1,214 @@
++#include "scheduler.hpp"
++
++#include <cmath>
++
++namespace auto_aim::roi
++{
++namespace
++{
++// upstream 路径：完全交给原来的 use_roi 管理，本层不做任何裁剪决定。
++DetectionPlan upstream_plan(
++  const FrameContext & frame, const core::FrameEligibility & eligibility)
++{
++  DetectionPlan plan;
++  plan.key = frame.key;
++  plan.profile = ExecutionProfile::upstream_reference;
++  plan.reason = Reason::upstream_profile;
++  // upstream 的 crop 保持 nullopt：原路径自己管理 ROI。
++  plan.crop.reset();
++
++  if (!frame.timing.image_time_error_bound.has_value()) {
++    // 时间语义未核实：原路径仍可检测，但记录原因供诊断。
++    plan.reason = Reason::unverified_time_alignment;
++  }
++  if (!eligibility.allow_detection) {
++    plan.mode = DetectionMode::skip;
++    plan.reason = eligibility.detection_issue == core::FrameIssue::empty_image
++                    ? Reason::empty_image
++                    : Reason::pose_unavailable;
++    plan.inference_budget = 0;
++    return plan;
++  }
++
++  plan.mode = DetectionMode::upstream_reference;
++  plan.inference_budget = 1;
++  return plan;
++}
++}  // namespace
++
++DetectionPlan choose_detection_plan(
++  ExecutionProfile profile, const FrameContext & frame, const core::FrameEligibility & eligibility,
++  const SnapshotResult & snapshot, const RoiBoundsResult & bounds, const SchedulerState & state,
++  const RoiConfig & config)
++{
++  // ---- upstream：原路径语义不变 ----
++  if (profile == ExecutionProfile::upstream_reference) {
++    return upstream_plan(frame, eligibility);
++  }
++
++  DetectionPlan plan;
++  plan.key = frame.key;
++  plan.profile = profile;
++  plan.network_size = config.fixed_network_size;
++  plan.inference_budget = 0;
++
++  // ---- 1. 资格优先：坏姿态 / 空图 ----
++  // 资格不允许时，**即使旧 tracking 状态存在也不能绕过**。
++  if (!eligibility.allow_detection) {
++    plan.mode = DetectionMode::skip;
++    plan.reason = eligibility.detection_issue == core::FrameIssue::empty_image
++                    ? Reason::empty_image
++                    : Reason::pose_unavailable;
++    return plan;
++  }
++
++  // ---- 2. 帧顺序：重复/乱序不重复推理 ----
++  if (state.last_processed.has_value()) {
++    if (
++      state.last_processed->stream_epoch == frame.key.stream_epoch &&
++      state.last_processed->frame_id == frame.key.frame_id) {
++      plan.mode = DetectionMode::skip;
++      plan.reason = Reason::duplicate_frame;
++      return plan;
++    }
++    if (state.last_processed->stream_epoch == frame.key.stream_epoch) {
++      if (frame.key.frame_id < state.last_processed->frame_id) {
++        plan.mode = DetectionMode::skip;
++        plan.reason = Reason::out_of_order_frame;
++        return plan;
++      }
++    } else {
++      // 流切换：旧历史全部失效，从全图开始。
++      plan.mode = DetectionMode::full_search;
++      plan.reason = Reason::stream_changed;
++      plan.inference_budget = 1;
++      return plan;
++    }
++  }
++
++  // ---- 3. ROI 未启用：修正后全图基线 ----
++  if (!config.enabled) {
++    plan.mode = DetectionMode::full_search;
++    plan.reason = Reason::roi_disabled;
++    plan.inference_budget = 1;
++    return plan;
++  }
++
++  // ---- 4. 周期性全图：替代 ROI，不叠加 ----
++  if (config.global_search_interval.has_value() && state.last_global_search_time.has_value()) {
++    const Seconds since_search = frame.timing.image_time - *state.last_global_search_time;
++    if (since_search >= *config.global_search_interval) {
++      plan.mode = DetectionMode::periodic_full;
++      plan.reason = Reason::periodic_search_due;
++      plan.inference_budget = 1;
++      return plan;
++    }
++  }
++
++  // ---- 5. 没有快照 / 快照无效 → 全图 ----
++  if (!snapshot.estimate.has_value()) {
++    plan.mode = DetectionMode::full_search;
++    plan.reason = snapshot.reason == core::EstimateFailure::none ? Reason::no_snapshot
++                                                                 : Reason::stale_prior;
++    plan.inference_budget = 1;
++    return plan;
++  }
++
++  // ---- 6. 投影/包围盒失败 → 全图（不追加第二次推理）----
++  if (!bounds.crop.has_value()) {
++    plan.mode = DetectionMode::full_search;
++    plan.reason = bounds.reason != Reason::none ? bounds.reason : Reason::invalid_roi;
++    plan.inference_budget = 1;
++    return plan;
++  }
++
++  // ---- 7. 学习到持续漏检 → 周期性全图接管 ----
++  if (state.last_accepted_observation_time.has_value() && config.recover_after_miss.has_value()) {
++    const Seconds since_accepted =
++      frame.timing.image_time - *state.last_accepted_observation_time;
++    if (since_accepted >= *config.recover_after_miss) {
++      plan.mode = DetectionMode::full_search;
++      plan.reason = Reason::sustained_miss;
++      plan.inference_budget = 1;
++      return plan;
++    }
++  }
++
++  // ---- 8. 正常预测裁剪 ----
++  plan.mode = DetectionMode::predicted_roi;
++  plan.reason = Reason::none;
++  plan.crop = bounds.crop;
++  plan.inference_budget = 1;
++  return plan;
++}
++
++SchedulerUpdate update_scheduler(
++  const SchedulerState & previous, const FrameFeedback & feedback, const RoiConfig & config)
++{
++  SchedulerUpdate update;
++  update.state = previous;
++
++  // ---- 1. 拒绝乱序/重复 ----
++  if (previous.last_processed.has_value()) {
++    if (previous.last_processed->stream_epoch == feedback.key.stream_epoch) {
++      if (feedback.key.frame_id < previous.last_processed->frame_id) {
++        update.reason = Reason::out_of_order_frame;
++        return update;
++      }
++      if (feedback.key.frame_id == previous.last_processed->frame_id) {
++        update.reason = Reason::duplicate_frame;
++        return update;
++      }
++    }
++  }
++
++  // ---- 2. 预算一致性：主检测每帧至多一次 ----
++  if (feedback.inference_count > 1) {
++    update.reason = Reason::invalid_configuration;
++    return update;
++  }
++
++  // ---- 2b. 执行的模式必须与配置一致 ----
++  // ROI 未启用时不可能执行预测裁剪；G3 不允许出现额外局部网络推理。
++  if (!config.enabled && feedback.executed_mode == DetectionMode::predicted_roi) {
++    update.reason = Reason::inconsistent_feedback;
++    return update;
++  }
++  if (feedback.localizer_inference_count != 0) {
++    // G3 固定路径：局部网络必须为 0，出现即说明配置/编排串了路径。
++    update.reason = Reason::unsupported_backend;
++    return update;
++  }
++
++  // ---- 3. 记录本帧 ----
++  update.state.last_processed = feedback.key;
++  update.state.last_processed_image_time = feedback.image_time;
++
++  // ---- 4. 只有真实观测提交才续期观测时间 ----
++  // 关联成功、纯预测、拒绝、raw_detection_count 都不能续期。
++  if (feedback.last_accepted_observation_time.has_value()) {
++    update.state.last_accepted_observation_time = feedback.last_accepted_observation_time;
++  }
++
++  // ---- 5. 目标代次 ----
++  // 重捕获/初始化产生新代次；普通更新保持。
++  if (feedback.target_generation != 0) {
++    if (!update.state.target_generation.has_value() ||
++        *update.state.target_generation != feedback.target_generation) {
++      update.state.target_generation = feedback.target_generation;
++    }
++  }
++
++  // ---- 6. 全图搜索时刻 ----
++  if (
++    feedback.executed_mode == DetectionMode::full_search ||
++    feedback.executed_mode == DetectionMode::periodic_full ||
++    feedback.executed_mode == DetectionMode::upstream_reference) {
++    update.state.last_global_search_time = feedback.image_time;
++  }
++
++  update.reason = Reason::none;
++  return update;
++}
++
++}  // namespace auto_aim::roi
+--- /dev/null
++++ b/tasks/auto_aim/roi/pipeline.cpp
+@@ -0,0 +1,231 @@
++#include "pipeline.hpp"
++
++#include <cmath>
++
++#include "detection_frame.hpp"
++#include "predictor.hpp"
++#include "scheduler.hpp"
++#include "tasks/auto_aim/solver.hpp"
++#include "tasks/auto_aim/tracker.hpp"
++#include "transform.hpp"
++
++namespace auto_aim::roi
++{
++std::vector<ConfigIssue> validate_pipeline_config(
++  const PipelineConfig & config, const BackendCapabilities & backend)
++{
++  std::vector<ConfigIssue> issues;
++
++  // ---- 1. upstream + ROI=true 是矛盾组合 ----
++  if (
++    config.profile == ExecutionProfile::upstream_reference && config.roi.enabled) {
++    issues.push_back(
++      {"predictive_roi.enabled",
++       "upstream_reference profile must not enable predictive ROI; "
++       "ROI belongs to the corrected path"});
++  }
++
++  // ---- 2. corrected 路径必须有 ROI 配置 ----
++  if (config.profile == ExecutionProfile::corrected_baseline && config.roi.enabled) {
++    issues.push_back(
++      {"predictive_roi.enabled",
++       "corrected_baseline profile is the full-frame corrected baseline; "
++       "predictive ROI requires a corrected_roi deployment decision"});
++  }
++
++  // ---- 3. ROI 启用时的必填项 ----
++  if (config.roi.enabled) {
++    if (!config.roi.max_prior_age.has_value()) {
++      issues.push_back({"predictive_roi.max_prior_age", "required when ROI is enabled"});
++    }
++    if (!config.roi.max_prediction_dt.has_value()) {
++      issues.push_back({"predictive_roi.max_prediction_dt", "required when ROI is enabled"});
++    }
++    if (!config.roi.padding_ratio.has_value()) {
++      issues.push_back({"predictive_roi.padding_ratio", "required when ROI is enabled"});
++    }
++    if (!config.roi.min_padding_px.has_value()) {
++      issues.push_back({"predictive_roi.min_padding_px", "required when ROI is enabled"});
++    }
++    if (!config.roi.min_crop_size.has_value()) {
++      issues.push_back({"predictive_roi.min_crop_size", "required when ROI is enabled"});
++    }
++    if (!config.roi.max_crop_area_ratio.has_value()) {
++      issues.push_back({"predictive_roi.max_crop_area_ratio", "required when ROI is enabled"});
++    }
++    if (!config.roi.min_camera_depth_m.has_value()) {
++      issues.push_back({"predictive_roi.min_camera_depth_m", "required when ROI is enabled"});
++    }
++  }
++
++  // ---- 4. G3 固定 640 ----
++  if (
++    config.roi.fixed_network_size.width != 640 ||
++    config.roi.fixed_network_size.height != 640) {
++    issues.push_back(
++      {"predictive_roi.fixed_network_size",
++       "G3 is fixed at 640x640; local networks are a separate budget"});
++  }
++
++  // ---- 5. G4 未就绪时不得声称可用 ----
++  // 后端是否支持上下文裁剪是 G4 档位的前提；不支持就不能开启分辨率选择。
++  if (config.resolution.enabled && !backend.contextual_crop_supported) {
++    issues.push_back(
++      {"resolution.enabled",
++       "resolution selection requires backend contextual crop support, which this build lacks"});
++  }
++  // 局部定位网络是独立资产：没有实际资产就不能启用。
++  if (config.localizer.enabled && !config.localizer.asset.has_value()) {
++    issues.push_back(
++      {"localizer.enabled", "localizer is enabled but no localization asset is declared"});
++  }
++  if (config.uncertainty.enabled && !config.uncertainty.sigma_multiplier.has_value()) {
++    issues.push_back(
++      {"uncertainty.enabled", "uncertainty is enabled but no sigma multiplier is configured"});
++  }
++
++  // ---- 6. 几何策略与用途必须一致 ----
++  if (
++    config.geometry.use == core::GeometryUse::deployment &&
++    config.geometry.policy != core::GeometryPolicy::require_confirmed) {
++    issues.push_back(
++      {"geometry.policy",
++       "deployment use requires confirmed geometry; legacy references must not be deployed"});
++  }
++
++  // ---- 7. 关联必须配置门控 ----
++  if (!config.association.nis_upper_probability.has_value()) {
++    issues.push_back(
++      {"association.nis_upper_probability",
++       "association requires an explicit innovation gate; no default threshold is invented"});
++  }
++
++  return issues;
++}
++
++PreparedFrame prepare_frame(
++  const FrameContext & frame, const core::FrameEligibility & eligibility, const Tracker & tracker,
++  const Solver & solver, const SchedulerState & state, const PipelineConfig & config,
++  const PlanningEvidence & planning)
++{
++  PreparedFrame prepared;
++  prepared.frame = frame;
++  prepared.eligibility = eligibility;
++  prepared.configuration_revision = config.revision;
++  prepared.corner_refinement = config.corner_refinement;
++
++  // ---- 1. 只读快照 ----
++  // 不写回、不改收敛计数、不刷新观测时间。
++  prepared.snapshot = tracker.estimator_snapshot(frame.calibration_key, config.geometry);
++
++  // ---- 2. 预测到本帧（仅当快照可用）----
++  if (prepared.snapshot.estimate.has_value()) {
++    prepared.prediction =
++      predict_to_frame(*prepared.snapshot.estimate, frame, eligibility, config.geometry, config.roi);
++
++    // ---- 3. 投影候选固定支撑 ----
++    if (prepared.prediction.estimate.has_value()) {
++      prepared.projection = project_candidate_armors(
++        *prepared.prediction.estimate, solver, frame, config.roi);
++
++      // ---- 4. 联合包围盒 ----
++      if (!prepared.projection.candidates.empty()) {
++        Seconds since_accepted{0};
++        if (prepared.snapshot.estimate->last_accepted_observation_time != core::TimePoint{}) {
++          since_accepted =
++            frame.timing.image_time - prepared.snapshot.estimate->last_accepted_observation_time;
++        }
++        prepared.bounds =
++          build_roi_bounds(prepared.projection, frame, since_accepted, config.roi);
++      } else {
++        prepared.bounds.key = frame.key;
++        prepared.bounds.reason = prepared.projection.reason != Reason::none
++                                   ? prepared.projection.reason
++                                   : Reason::no_projectable_candidates;
++      }
++    } else {
++      prepared.projection.key = frame.key;
++      prepared.projection.reason = prepared.prediction.reason;
++      prepared.bounds.key = frame.key;
++      prepared.bounds.reason = prepared.prediction.reason;
++    }
++  } else {
++    prepared.prediction.key = frame.key;
++    prepared.prediction.reason = Reason::no_snapshot;
++    prepared.projection.key = frame.key;
++    prepared.projection.reason = Reason::no_snapshot;
++    prepared.bounds.key = frame.key;
++    prepared.bounds.reason = Reason::no_snapshot;
++  }
++
++  // ---- 5. G4 不确定性/分辨率：默认关闭，启用时按声明实现 ----
++  if (config.uncertainty.enabled && prepared.prediction.estimate.has_value()) {
++    prepared.uncertainty = assess_projection_uncertainty(
++      *prepared.prediction.estimate, solver, frame, prepared.projection,
++      planning.projection_errors, config.uncertainty);
++  }
++  if (config.resolution.enabled && prepared.prediction.estimate.has_value()) {
++    // G4 联合选择：投影特征尺度 + 已准备档位 + 滞回状态。
++    const ProjectedFeatureScale scale =
++      estimate_projected_feature_scale(*prepared.prediction.estimate, solver, frame);
++    prepared.resolution = choose_roi_and_input(
++      frame, prepared.bounds, scale, planning.previous_quality, planning.resolution_state,
++      planning.prepared_variants, config.resolution);
++  }
++
++  // ---- 6. 唯一的检测计划 ----
++  prepared.plan = choose_detection_plan(
++    config.profile, frame, eligibility, prepared.snapshot, prepared.bounds, state, config.roi);
++
++  return prepared;
++}
++
++DetectionFrame detect_prepared_frame(
++  YOLO & detector, const cv::Mat & original_image, const PreparedFrame & prepared,
++  PreparedModelPool * variants)
++{
++  DetectionFrame result;
++  result.key = prepared.frame.key;
++  result.executed_mode = prepared.plan.mode;
++  result.reason = prepared.plan.reason;
++
++  // ---- 1. 计划为跳过：不推理，但仍返回本帧帧键 ----
++  if (prepared.plan.mode == DetectionMode::skip) {
++    result.inference_count = 0;
++    return result;
++  }
++  if (original_image.empty()) {
++    result.executed_mode = DetectionMode::skip;
++    result.reason = Reason::empty_image;
++    result.inference_count = 0;
++    return result;
++  }
++  if (prepared.plan.inference_budget == 0) {
++    // 没有预算就不推理：绝不"先跑一次再说"。
++    result.executed_mode = DetectionMode::skip;
++    result.reason = Reason::invalid_configuration;
++    result.inference_count = 0;
++    return result;
++  }
++
++  // ---- 2. G4 局部网络：必须先有已预热实例，缺模块明确拒绝 ----
++  if (prepared.resolution.has_value() && prepared.resolution->network_size.width != 0) {
++    if (variants == nullptr) {
++      // 请求了 G4 档位但没有准备模型池：明确失败，不静默退回全图。
++      result.executed_mode = DetectionMode::skip;
++      result.reason = Reason::unsupported_backend;
++      result.inference_count = 0;
++      return result;
++    }
++  }
++
++  // ---- 3. 唯一主检测入口 ----
++  // YOLO::detect_frame 内部完成：一次裁切/缩放/补边/推理，
++  // 按实际尺寸生成 FrameTransform，并且**只恢复一次**坐标。
++  // 这里不再做第二次 offset 或云台像素补偿。
++  result = detector.detect_frame(
++    original_image, prepared.frame, prepared.plan, prepared.corner_refinement);
++  return result;
++}
++
++}  // namespace auto_aim::roi
+--- /dev/null
++++ b/tasks/auto_aim/runtime/frame_processor.cpp
+@@ -0,0 +1,311 @@
++#include "frame_processor.hpp"
++
++#include <chrono>
++#include <cmath>
++
++#include "tasks/auto_aim/aimer.hpp"
++#include "tasks/auto_aim/core/time_alignment.hpp"
++#include "tasks/auto_aim/roi/detection_frame.hpp"
++#include "tasks/auto_aim/roi/pipeline.hpp"
++#include "tasks/auto_aim/shooter.hpp"
++#include "tasks/auto_aim/tracker.hpp"
++#include "tasks/auto_aim/yolo.hpp"
++#include "tasks/omniperception/decider.hpp"
++
++namespace auto_aim::runtime
++{
++std::vector<roi::ConfigIssue> validate_runtime_config(
++  const RuntimeConfig & config, const roi::BackendCapabilities & backend)
++{
++  std::vector<roi::ConfigIssue> issues;
++
++  // 复用 pipeline 的组合校验，不重复实现同一套规则。
++  auto pipeline_issues = roi::validate_pipeline_config(config.pipeline, backend);
++  issues.insert(issues.end(), pipeline_issues.begin(), pipeline_issues.end());
++
++  // 采样配置必须有界：启用且任何一个上限为 0 都是无界增长。
++  if (config.samples.enabled) {
++    auto sample_issues = roi::validate_sample_config(config.samples);
++    issues.insert(issues.end(), sample_issues.begin(), sample_issues.end());
++
++    if (!config.session.has_value() || config.session->session_key.empty()) {
++      issues.push_back(
++        {"samples.enabled", "sampling requires a session_key so samples stay traceable"});
++    }
++  }
++
++  // 初始化规则：空是合法的（只检测），但配置了就必须自洽。
++  auto initialization_issues = observation::validate_initialization_config(config.initialization);
++  for (const auto & text : initialization_issues) {
++    issues.push_back({"initialization", text});
++  }
++
++  // 控制策略：允许纯预测沿用就必须显式给出观测年龄上限。
++  if (config.control.allow_prediction_only && !config.control.maximum_observation_age.has_value()) {
++    issues.push_back(
++      {"control.maximum_observation_age",
++       "allowing prediction-only control requires an explicit observation age limit"});
++  }
++
++  return issues;
++}
++
++roi::FrameFeedback finalize_frame_feedback(
++  const core::FrameContext & frame, const core::FrameEligibility & eligibility,
++  const roi::DetectionPlan & plan, const DetectionExecutionCounts & detection_counts,
++  const TrackingFrameResult * tracking)
++{
++  roi::FrameFeedback feedback;
++  // 所有字段都从**本次输入**构造，绝不复制上一帧的缓存。
++  feedback.key = frame.key;
++  feedback.image_time = frame.timing.image_time;
++  feedback.profile = plan.profile;
++  feedback.state_update_permitted = eligibility.allow_state_update;
++
++  // 执行模式来自实际执行结果，不是计划意图。
++  feedback.executed_mode = plan.mode;
++  feedback.skipped = plan.mode == roi::DetectionMode::skip;
++
++  feedback.inference_count = detection_counts.main_inferences;
++  feedback.localizer_inference_count = detection_counts.localizer_inferences;
++  feedback.auxiliary_inference_count = detection_counts.auxiliary_inferences;
++
++  if (tracking == nullptr) {
++    // 没有调用 Tracker：计数为 0，不能借上一帧的数字。
++    feedback.tracker_call_count = 0;
++    feedback.formal_prediction_count = 0;
++    feedback.formal_commit_count = 0;
++    feedback.initialization_count = 0;
++    feedback.reset_count = 0;
++    feedback.raw_detection_count = 0;
++    feedback.associated_count = 0;
++    feedback.committed_observation_count = 0;
++    feedback.found_this_frame = false;
++    feedback.target_generation = 0;
++    return feedback;
++  }
++
++  // Tracker 被调用恰好一次：这是本帧的事实。
++  feedback.tracker_call_count = 1;
++  feedback.formal_prediction_count = tracking->formal_prediction_count;
++
++  const bool wrote = tracking->commit.state_written;
++  feedback.formal_commit_count = wrote ? 1 : 0;
++  feedback.initialization_count =
++    (wrote && tracking->commit.kind == core::CommitKind::initialization) ? 1 : 0;
++  feedback.reset_count = (wrote && tracking->commit.kind == core::CommitKind::reset) ? 1 : 0;
++
++  feedback.raw_detection_count = tracking->quality_records.size();
++  feedback.committed_observation_count = tracking->commit.consumed_observation_ids.size();
++  feedback.associated_count = tracking->commit.consumed_observation_ids.size();
++
++  // 只有初始化/测量提交才续期观测时刻；预测与拒绝不续期。
++  if (
++    wrote && (tracking->commit.kind == core::CommitKind::initialization ||
++              tracking->commit.kind == core::CommitKind::measurement)) {
++    feedback.last_accepted_observation_time = tracking->commit.last_accepted_observation_time;
++  }
++
++  feedback.found_this_frame = tracking->found_this_frame;
++
++  if (tracking->estimate.has_value()) {
++    feedback.target_generation = tracking->estimate->target_generation;
++    feedback.tracker_state = tracking->estimate->tracker_state;
++  } else {
++    feedback.target_generation = tracking->commit.resulting_cursor.target_generation;
++  }
++
++  return feedback;
++}
++
++ProcessedFrame make_skipped_frame_result(
++  const core::FrameContext & frame, const core::FrameEligibility & eligibility, roi::Reason reason)
++{
++  ProcessedFrame result;
++  result.key = frame.key;
++
++  // 跳过 Tracker 也必须返回**本帧**的反馈：帧键/时刻都是新的。
++  result.feedback.key = frame.key;
++  result.feedback.image_time = frame.timing.image_time;
++  result.feedback.executed_mode = roi::DetectionMode::skip;
++  result.feedback.skipped = true;
++  result.feedback.state_update_permitted = eligibility.allow_state_update;
++  result.feedback.tracker_call_count = 0;
++  result.feedback.inference_count = 0;
++  result.feedback.found_this_frame = false;
++  result.feedback.formal_commit_count = 0;
++
++  // 控制资格明确拒绝，不给"用上一帧目标"留口子。
++  result.control.key = frame.key;
++  result.control.allow_aim = false;
++  result.control.allow_shoot_evaluation = false;
++  result.control.has_fresh_measurement = false;
++  result.control.reason = reason;
++  result.control.observation_age.reset();
++
++  // 命令必须清零，不能复用上一帧的 yaw/pitch。
++  result.command = io::Command{false, false, 0, 0};
++
++  return result;
++}
++
++struct FrameProcessor::State
++{
++  YOLO & detector;
++  Tracker & tracker;
++  Solver & solver;
++  omniperception::Decider & decider;
++  Aimer & aimer;
++  Shooter & shooter;
++
++  roi::SchedulerState scheduler;
++  // 帧序列与资格评估的状态：由 M02 的 evaluate_frame 维护，不另写一份。
++  core::FrameSequenceState sequence;
++  std::uint64_t processed_frames = 0;
++
++  State(
++    YOLO & detector_, Tracker & tracker_, Solver & solver_, omniperception::Decider & decider_,
++    Aimer & aimer_, Shooter & shooter_)
++  : detector(detector_), tracker(tracker_), solver(solver_), decider(decider_), aimer(aimer_),
++    shooter(shooter_)
++  {
++  }
++};
++
++FrameProcessor::FrameProcessor(
++  YOLO & detector, Tracker & tracker, Solver & solver, omniperception::Decider & decider,
++  Aimer & aimer, Shooter & shooter)
++: state_(std::make_unique<State>(detector, tracker, solver, decider, aimer, shooter))
++{
++}
++
++FrameProcessor::~FrameProcessor() = default;
++
++ProcessedFrame FrameProcessor::process(const FrameRequest & request)
++{
++  // ---- 0. 输入所有权：整帧只持有这一份不可变配置 ----
++  if (!request.config) {
++    return make_skipped_frame_result(
++      request.frame, core::FrameEligibility{}, roi::Reason::invalid_configuration);
++  }
++  if (!request.original_image || request.original_image->empty()) {
++    return make_skipped_frame_result(
++      request.frame, core::FrameEligibility{}, roi::Reason::empty_image);
++  }
++
++  const RuntimeConfig & config = *request.config;
++
++  // ---- 1. 资格评估（M02 的正式实现）----
++  // 坏姿态可以检测，但不授予状态更新/预测裁剪资格。
++  const core::FrameEligibility eligibility = core::evaluate_frame(
++    request.frame, state_->sequence, config.pipeline.frame_policy, request.processing_time);
++
++  // ---- 2. 只读 ROI 准备 ----
++  roi::PlanningEvidence planning;
++  planning.projection_errors = config.projection_errors;
++
++  roi::PreparedFrame prepared = roi::prepare_frame(
++    request.frame, eligibility, state_->tracker, state_->solver, state_->scheduler,
++    config.pipeline, planning);
++
++  // ---- 3. 一次主检测 ----
++  roi::DetectionFrame detections = roi::detect_prepared_frame(
++    state_->detector, *request.original_image, prepared, nullptr);
++
++  DetectionExecutionCounts counts;
++  counts.main_inferences = detections.inference_count;
++
++  // 检测计划为 skip → 本帧到此为止，但反馈仍是本帧的。
++  if (detections.executed_mode == roi::DetectionMode::skip) {
++    ProcessedFrame result = make_skipped_frame_result(
++      request.frame, prepared.eligibility, detections.reason);
++    result.feedback.inference_count = detections.inference_count;
++    return result;
++  }
++
++  // ---- 4. 原业务过滤（Decider）：保留既有优先级/敌我/重复剔除 ----
++  // 只做过滤与排序，不重新实现任何业务规则。
++  std::list<Armor> armors = std::move(detections.armors);
++  state_->decider.armor_filter(armors);
++  state_->decider.set_priority(armors);
++
++  // ---- 5. 一次 track_frame ----
++  observation::ImageDetections evidence;
++  if (detections.evidence.has_value()) {
++    evidence = *detections.evidence;
++  } else {
++    evidence.key = request.frame.key;
++    evidence.definition = config.pipeline.geometry.catalog.definitions.empty()
++                            ? core::ObservationDefinition{}
++                            : config.pipeline.geometry.catalog.definitions.front()
++                                .compatible_observation;
++  }
++
++  TrackingFrameResult tracking = state_->tracker.track_frame(
++    armors, request.frame, prepared.eligibility, evidence, config.pipeline.association,
++    config.pipeline.geometry, config.initialization, config.pipeline.noise, detections.transform
++                                                                              ? *detections.transform
++                                                                              : roi::FrameTransform{});
++
++  // ---- 6. 本帧反馈 ----
++  roi::FrameFeedback feedback = finalize_frame_feedback(
++    request.frame, prepared.eligibility, prepared.plan, counts, &tracking);
++
++  // ---- 7. 调度器推进 ----
++  const roi::SchedulerUpdate update =
++    roi::update_scheduler(state_->scheduler, feedback, config.pipeline.roi);
++  if (update.reason == roi::Reason::none) {
++    state_->scheduler = update.state;
++  }
++
++  // ---- 8. 控制资格与命令 ----
++  ControlInput control_input;
++  control_input.frame = request.frame;
++  control_input.eligibility = prepared.eligibility;
++  control_input.feedback = feedback;
++  control_input.estimate = tracking.estimate;
++
++  ProcessedFrame result;
++  result.key = request.frame.key;
++  result.feedback = feedback;
++  result.estimate = tracking.estimate;
++  result.control = evaluate_control_input(control_input, config.pipeline.geometry, config.control);
++
++  if (result.control.allow_aim && tracking.targets) {
++    // 传独立副本：Aimer 的预测不写 Tracker。
++    result.command = evaluate_and_gate_control(
++      state_->aimer, state_->shooter, *tracking.targets, control_input, result.control,
++      request.control_environment);
++  } else {
++    result.command = io::Command{false, false, 0, 0};
++  }
++
++  // ---- 9. 调试图（可选）----
++  if (config.samples.enabled) {
++    roi::DebugRecord record;
++    record.frame = request.frame;
++    record.eligibility = prepared.eligibility;
++    record.profile = prepared.plan.profile;
++    record.weights_key = "runtime";
++    record.configuration_revision = config.pipeline.revision;
++    record.geometry_catalog_revision = config.pipeline.geometry.catalog.revision;
++    record.plan = prepared.plan;
++    record.transform = detections.transform;
++    record.commit = tracking.commit;
++    record.feedback = feedback;
++    // 几何解析结果由 M04 的 resolve_geometry 在生产链中产生；
++    // 这里没有保存该结果，就不填一个看起来"已解析"的空列表。
++    record.geometry_resolutions.clear();
++    result.debug = record;
++  }
++
++  // 成功处理后才推进序列状态，避免坏帧污染"上一帧"。
++  state_->sequence.last_processed = request.frame.key;
++  state_->sequence.last_image_time = request.frame.timing.image_time;
++  state_->sequence.calibration_key = request.frame.calibration_key;
++
++  ++state_->processed_frames;
++  return result;
++}
++
++}  // namespace auto_aim::runtime
+--- /dev/null
++++ b/tasks/auto_aim/runtime/control.cpp
+@@ -0,0 +1,160 @@
++#include "control.hpp"
++
++#include <cmath>
++
++#include "tasks/auto_aim/aimer.hpp"
++#include "tasks/auto_aim/shooter.hpp"
++
++namespace auto_aim::runtime
++{
++namespace
++{
++bool same_frame(const core::FrameKey & a, const core::FrameKey & b)
++{
++  return a.stream_epoch == b.stream_epoch && a.frame_id == b.frame_id;
++}
++}  // namespace
++
++ControlEligibility evaluate_control_input(
++  const ControlInput & input, const core::GeometryContext & geometry, const ControlPolicy & policy)
++{
++  ControlEligibility eligibility;
++  eligibility.key = input.frame.key;
++  eligibility.allow_aim = false;
++  eligibility.allow_shoot_evaluation = false;
++  eligibility.has_fresh_measurement = false;
++
++  // ---- 1. 资格：坏姿态/跳过帧绝不允许旧目标重新包装成"新鲜找到" ----
++  if (!input.eligibility.allow_state_update) {
++    eligibility.reason = input.eligibility.update_issue == core::FrameIssue::pose_unavailable
++                           ? roi::Reason::pose_unavailable
++                           : roi::Reason::state_update_forbidden;
++    return eligibility;
++  }
++
++  // ---- 2. 反馈必须是**本帧**的 ----
++  // 复用上一帧缓存是最容易犯也最难发现的错误：帧键必须完全一致。
++  if (!same_frame(input.feedback.key, input.frame.key)) {
++    eligibility.reason = roi::Reason::inconsistent_feedback;
++    return eligibility;
++  }
++
++  // ---- 3. 必须有可用的状态估计 ----
++  if (!input.estimate.has_value()) {
++    // 没有状态就没有瞄准依据。短漏检是否沿用预测由显式策略决定。
++    if (!policy.allow_prediction_only) {
++      eligibility.reason = roi::Reason::no_snapshot;
++      return eligibility;
++    }
++  }
++
++  // ---- 4. 几何必须仍允许使用 ----
++  // 状态绑定的几何若已不在当前目录中，不能继续瞄准。
++  if (input.estimate.has_value()) {
++    const auto & definition_key = input.estimate->model.geometry.definition_key;
++    if (!definition_key.empty()) {
++      bool found = false;
++      for (const auto & definition : geometry.catalog.definitions) {
++        if (definition.definition_key == definition_key) {
++          found = true;
++          break;
++        }
++      }
++      if (!found && !geometry.catalog.definitions.empty()) {
++        eligibility.reason = roi::Reason::geometry_definition_mismatch;
++        return eligibility;
++      }
++    }
++  }
++
++  // ---- 5. 观测年龄：必须来自**真实**观测时刻，不是本帧时刻 ----
++  if (input.estimate.has_value()) {
++    if (input.estimate->last_accepted_observation_time != core::TimePoint{}) {
++      const core::Seconds observation_age =
++        input.frame.timing.image_time - input.estimate->last_accepted_observation_time;
++      eligibility.observation_age = observation_age;
++
++      if (observation_age.count() < 0) {
++        // 图像时刻早于观测时刻：时钟不一致，不能据此瞄准。
++        eligibility.reason = roi::Reason::negative_prediction_dt;
++        return eligibility;
++      }
++
++      // 本帧是否算"新鲜测量"：只有本帧真的提交过观测才算。
++      eligibility.has_fresh_measurement =
++        input.feedback.formal_commit_count > 0 &&
++        input.feedback.last_accepted_observation_time.has_value() &&
++        *input.feedback.last_accepted_observation_time == input.frame.timing.image_time;
++
++      // 策略给出的年龄上限：未配置就不额外限制，但配置了就必须遵守。
++      if (policy.maximum_observation_age.has_value() &&
++          observation_age > *policy.maximum_observation_age) {
++        if (!policy.allow_prediction_only) {
++          eligibility.reason = roi::Reason::stale_prior;
++          return eligibility;
++        }
++        // 允许预测沿用：可以瞄准，但不允许射击评估。
++        eligibility.allow_aim = true;
++        eligibility.reason = roi::Reason::stale_prior;
++        return eligibility;
++      }
++    } else {
++      // 从未有真实观测：纯预测状态。只有显式允许才能用。
++      if (!policy.allow_prediction_only) {
++        eligibility.reason = roi::Reason::missing_observation_time;
++        return eligibility;
++      }
++    }
++  }
++
++  // ---- 6. 允许 ----
++  eligibility.allow_aim = true;
++  eligibility.allow_shoot_evaluation = true;
++  eligibility.reason = roi::Reason::none;
++  return eligibility;
++}
++
++io::Command evaluate_and_gate_control(
++  Aimer & aimer, Shooter & shooter, const std::list<Target> & targets, const ControlInput & input,
++  const ControlEligibility & permission, const ControlEnvironment & environment)
++{
++  // ---- 1. 前置许可 ----
++  if (!permission.allow_aim) return io::Command{false, false, 0, 0};
++  if (targets.empty()) return io::Command{false, false, 0, 0};
++  if (!same_frame(permission.key, input.frame.key)) {
++    // 许可不是这一帧的：拒绝，不借用别的帧的许可。
++    return io::Command{false, false, 0, 0};
++  }
++
++  // ---- 2. 使用**独立副本**调用原 Aimer ----
++  // 传值即拷贝：Aimer 内部的 predict 只改副本，不写 Tracker。
++  std::list<Target> targets_copy = targets;
++
++  io::Command command = aimer.aim(
++    targets_copy, input.frame.timing.image_time, environment.bullet_speed_m_s,
++    environment.predict_to_now);
++
++  // ---- 3. 射击评估：仍需许可 ----
++  if (command.control && permission.allow_shoot_evaluation) {
++    const bool allowed = shooter.shoot(
++      command, aimer, targets_copy, Eigen::Vector3d(
++                                     environment.gimbal_ypr_rad[0], environment.gimbal_ypr_rad[1],
++                                     environment.gimbal_ypr_rad[2]));
++    if (!allowed) command.shoot = false;
++  } else {
++    command.shoot = false;
++  }
++
++  // ---- 4. Shooter 之后再次约束 ----
++  // 即使 Shooter 说可以打，只要许可被收回就不打。
++  if (!permission.allow_shoot_evaluation) command.shoot = false;
++  if (!permission.allow_aim) {
++    command.control = false;
++    command.shoot = false;
++  }
++
++  // ---- 5. 不发送任何 CAN/ROS：这里只返回命令 ----
++  return command;
++}
++
++}  // namespace auto_aim::runtime
+--- a/tasks/auto_aim/aimer.cpp
++++ b/tasks/auto_aim/aimer.cpp
+@@ -11,6 +11,18 @@
+ 
+ namespace auto_aim
+ {
++namespace
++{
++// 从 Target 的**只读**快照取具名状态。
++// 不新增 Target 成员、不复制第二份运动模型：口径与正式状态完全一致。
++std::optional<core::KinematicState> named_state_of(const Target & target)
++{
++  const core::EstimateResult snapshot = target.kinematic_snapshot();
++  if (!snapshot.estimate.has_value()) return std::nullopt;
++  return snapshot.estimate->mean;
++}
++}  // namespace
++
+ Aimer::Aimer(const std::string & config_path)
+ : left_yaw_offset_(std::nullopt), right_yaw_offset_(std::nullopt)
+ {
+@@ -29,6 +41,34 @@
+   }
+ }
+ 
++// ===========================================================================
++// [M06] 具名角速度判断
++//
++// 背景：原实现用 ekf_x()[7] 判高速、用 abs(ekf_x()[8]) 判小陀螺。
++// 在 11 维状态里 [7] 是 yaw_rate、[8] 是 **radius**。两者相邻但语义完全不同，
++// 把半径当角速度会让"车越大越认为转得快"，这是真实的物理错误。
++//
++// 本函数只从具名状态读取，两种旋转状态在数学上对称：
++// 高速判定只看 |yaw_rate|，正负号只保留方向语义，不改变阈值比较。
++// ===========================================================================
++RotationRegime evaluate_rotation_regime(
++  const core::KinematicState & state, double decision_speed_rad_s)
++{
++  RotationRegime regime;
++  regime.signed_yaw_rate_rad_s = state.yaw_rate_rad_s();
++  regime.absolute_yaw_rate_rad_s = std::abs(regime.signed_yaw_rate_rad_s);
++
++  // 阈值必须是有限正值；非法阈值一律视为不可判定（不高估为高速）。
++  if (!std::isfinite(decision_speed_rad_s) || decision_speed_rad_s <= 0) {
++    regime.high_speed = false;
++    return regime;
++  }
++
++  // 对称性：只比较绝对值。+8 rad/s 与 -8 rad/s 在"是否小陀螺"上完全相同。
++  regime.high_speed = regime.absolute_yaw_rate_rad_s > decision_speed_rad_s;
++  return regime;
++}
++
+ io::Command Aimer::aim(
+   std::list<Target> targets, std::chrono::steady_clock::time_point timestamp, double bullet_speed,
+   bool to_now)
+@@ -37,8 +77,16 @@
+   auto target = targets.front();
+ 
+   auto ekf = target.ekf();
++
++  // [7] 是 yaw_rate（不是半径）。用具名状态读取，避免再次把相邻下标搞混。
++  // 延时选择沿用原语义："正向高速"才用高速延时；这里的 > 比较是原有行为，
++  // 不擅自改成绝对值，否则会悄悄改变 U 参考的弹道延时。
++  // 快照不可用时退回原行为（0 角速度 → 低延时），并保持旧路径逻辑不变。
++  const std::optional<core::KinematicState> kinematic = named_state_of(target);
++  const double yaw_rate_rad_s =
++    kinematic.has_value() ? kinematic->yaw_rate_rad_s() : 0.0;
+   double delay_time =
+-    target.ekf_x()[7] > decision_speed_ ? high_speed_delay_time_ : low_speed_delay_time_;
++    yaw_rate_rad_s > decision_speed_ ? high_speed_delay_time_ : low_speed_delay_time_;
+ 
+   if (bullet_speed < 14) bullet_speed = 23;
+ 
+@@ -159,8 +207,13 @@
+     delta_angle_list.emplace_back(delta_angle);
+   }
+ 
+-  // 不考虑小陀螺
+-  if (std::abs(target.ekf_x()[8]) <= 2 && target.name != ArmorName::outpost) {
++  // 不考虑小陀螺。
++  // 注意：[8] 是 **radius**（米），原实现比较的是半径大小，不是角速度。
++  // 这里改成具名读取以消除歧义，比较语义完全保持原样。
++  const std::optional<core::KinematicState> state_for_radius = named_state_of(target);
++  // 快照不可用时保持原行为：原实现读的是 ekf 里的半径，默认构造的 Target 半径为 0。
++  const double radius_m = state_for_radius.has_value() ? state_for_radius->radius_m() : 0.0;
++  if (std::abs(radius_m) <= 2 && target.name != ArmorName::outpost) {
+     // 选择在可射击范围内的装甲板
+     std::vector<int> id_list;
+     for (int i = 0; i < armor_num; i++) {

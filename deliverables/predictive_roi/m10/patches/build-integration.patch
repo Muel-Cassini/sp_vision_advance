@@ -1,0 +1,11 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -64,6 +64,8 @@
+     roi/resolution.cpp
+     roi/async_binding.cpp
+     observation/localizer.cpp
++    # [predictive ROI / G4-M10] 质量记录与校准噪声门控；默认 R 仍是旧几何 R。
++    observation/quality.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)

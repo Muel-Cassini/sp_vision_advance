@@ -1,0 +1,7 @@
+# [M03] 本模块未修改任何公共头文件。
+#
+# 说明：yolo.hpp 中已有的友元声明 `friend class YOLO` 足以让 YOLO::detect_frame
+# 读取各分支真实配置（model_path_/use_traditional_），因此不需要新增公共接口。
+# 新增的 roi/transform.cpp 与 roi/network.cpp 已由 M00 在框架阶段列入声明清单。
+#
+# 若 M00 认为需要显式注册这两个新源文件，见 build-integration.patch。

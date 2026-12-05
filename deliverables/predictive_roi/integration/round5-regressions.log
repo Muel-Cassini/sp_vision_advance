@@ -1,0 +1,46 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+UpdateCTestConfiguration  from :/Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/DartConfiguration.tcl
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 128
+    Start 128: round5_regressions
+
+128: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration/round5_regressions
+128: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25
+128: Test timeout computed to be: 10000000
+128: WRONG_IMU_QUERY quality=0 update=0 crop=0
+128: IMU_GAP quality=3 update=0 crop=0
+128: CANDIDATE_RADIUS r=-0.235812 validation=2
+128: INVALID_POSTERIOR written=0 failure=10 found=0 estimate=0 nis=0.00351484
+128: PRIORITY written=1 name=three consumed=1
+128: PARTIAL_MODEL written=1 found=1 estimate=1
+128: UNSUPPORTED_CORRECTED_FULL issues=5
+128: round5: 33 checks 0 failures
+1/2 Test #128: round5_regressions ...............   Passed    0.13 sec
+test 129
+    Start 129: round5_async_regressions
+
+129: Test command: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/current-review/implementation/integration/round5_async_regressions
+129: Working Directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25
+129: Test timeout computed to be: 10000000
+129: WRONG_ASYNC_DEFINITION reason=33
+129: round5 async: 5 checks 0 failures
+2/2 Test #129: round5_async_regressions .........   Passed    0.13 sec
+
+The following tests passed:
+	round5_regressions
+	round5_async_regressions
+
+100% tests passed, 0 tests failed out of 2
+
+Label Time Summary:
+production_path    =   0.26 sec*proc (2 tests)
+regression         =   0.26 sec*proc (2 tests)
+
+Total Test time (real) =   0.26 sec

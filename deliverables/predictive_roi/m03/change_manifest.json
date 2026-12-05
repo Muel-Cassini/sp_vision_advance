@@ -1,0 +1,230 @@
+{
+  "module": "M03",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：固定输入 YOLO、一次裁剪、原图坐标恢复",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "OpenVINO",
+      "version": "2024.6.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/transform.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "2313aa736d267665b00fb7c9a3e8d1075f565391b27a9cddf9d857054fb21b36"
+    },
+    {
+      "path": "tasks/auto_aim/roi/network.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "698c4318362b5025f50135cb51b137ab5f1284b6960f806e0a2726f2a9d2a8a0"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/CMakeLists.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "5dd7ba91257797b89f4c102124331a931e07ddca3364fe66dc4ce241a96dbb7e"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_transform_roundtrip.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "c76abce22efbc7a9e6ecf0d1a60cbd80fc9ba729a6b058c6b565d5a7a93612bb"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_refinement_compatibility.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "4b905b897b9531a6f2d3f84c60ef97e00e0cce612773820966f484cd262658c7"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_evidence_identity.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "88985ddd5439cb5494b65576720867bf0d80c4acbd1877a3138387d88baad892"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m03/m03_decode_layout.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "54020940027e9fd8ef7cd3dc71341aa0885ee8497420ce96147a2b2d5534533c"
+    },
+    {
+      "path": "deliverables/predictive_roi/m03/patches/source.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "64543c14b55100ced0110956d5e860c79c7a5b49d227c0a3b01c50601d9d5106"
+    },
+    {
+      "path": "deliverables/predictive_roi/m03/patches/build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "c7bb168b2209050088261ac8eb08f41bee4d6c0f16648dddddef0c551c03f627"
+    },
+    {
+      "path": "deliverables/predictive_roi/m03/patches/interface.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "ad1103422c8d480230c1a929c8692ed7a0a02022fff33c19c97ae2756e241fb3"
+    },
+    {
+      "path": "deliverables/predictive_roi/m03/HANDOFF.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "e39ad4eb7609e436c332fb003c1a3a957e12aaff5ae08ce7a5c2f4e63709b064"
+    },
+    {
+      "path": "tasks/auto_aim/armor.cpp",
+      "kind": "modified",
+      "before_sha256": "12d0a16090dafd08dcc55dbcb453c49810816a81d919912d1f91c27444f12ff2",
+      "after_sha256": "987776789c41dd6a1a461deadbde4972bcac297915353ae3cf878c783301b71a",
+      "patch": "patches/source.patch"
+    },
+    {
+      "path": "tasks/auto_aim/yolo.cpp",
+      "kind": "modified",
+      "before_sha256": "f35bbe8bfe8cc9c9131f5383a7d3dd91a4dd00e83adf44bc6d727979c1b4f933",
+      "after_sha256": "a3a8332c7325a036818f5c3c19f0216b5bf4545c227534cd88d26fef4dab7395",
+      "patch": "patches/source.patch"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolov5.cpp",
+      "kind": "modified",
+      "before_sha256": "21ec82f38e356041621d15e229cfab2cf7a8feaf4fa0863b9f1e87ca3a5f4f5e",
+      "after_sha256": "14fd7b26dd268ea9fc674ebe9cbf2b910d9421ca8d3f66bd2daababd0a088c78",
+      "patch": "patches/source.patch"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolo11.cpp",
+      "kind": "modified",
+      "before_sha256": "9da0b42df5cf73784a08bc67d9d657acb47434606bd2cfd483fc5d58651e7b4a",
+      "after_sha256": "134ac9efacbfe5fcf5ba86637454ac5ac468fb1650eb939463c903bee4d9f19f",
+      "patch": "patches/source.patch"
+    },
+    {
+      "path": "tasks/auto_aim/yolos/yolov8.cpp",
+      "kind": "modified",
+      "before_sha256": "c9e69bc15afa6b2e0f26a6961f04687caa456cc60a25e421c4cb6857f4b6f4ff",
+      "after_sha256": "73d5725c6f4e3e77e7418e8134c46df52d11655ce66e33860ed24821e7191393",
+      "patch": "patches/source.patch"
+    }
+  ],
+  "tests": [
+    {
+      "id": "m03_transform_roundtrip",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g3_transform_roundtrip"
+      ]
+    },
+    {
+      "id": "m03_refinement_compatibility",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g3_refinement_feature_compatibility"
+      ]
+    },
+    {
+      "id": "m03_evidence_identity",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g3_refinement_evidence_identity"
+      ]
+    },
+    {
+      "id": "m03_decode_layout",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": []
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m03 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "exit_code": 0,
+      "tests": "4/4"
+    }
+  },
+  "real_model_probe": {
+    "note": "零输入只验证形状与解码路径，未验证检测精度",
+    "yolov5": {
+      "shape": [
+        1,
+        25200,
+        22
+      ],
+      "detections": 25200
+    },
+    "yolo11": {
+      "shape": [
+        1,
+        50,
+        8400
+      ],
+      "detections": 8400
+    }
+  },
+  "defects_found_and_fixed": [
+    "v11 解码用 rows<cols 启发式判断转置方向，小张量下误判导致 0 检测：改为无条件转置",
+    "armor.cpp 多个构造函数未初始化 priority/duplicated/side_ratio/yaw_raw 等，Detector 会读 duplicated：加入 init_armor_defaults",
+    "yolov5/yolo11/yolov8 的 save() 用 fmt 格式化枚举，fmt 10 不再支持：改取 ARMOR_NAMES 字符串"
+  ],
+  "interface_patch": {
+    "path": "patches/interface.patch",
+    "content": "空",
+    "reason": "yolo.hpp 已有 friend class YOLO，无需新增公共接口"
+  },
+  "removed_unauthorized_file": {
+    "path": "tasks/auto_aim/roi/frame_assembly.{hpp,cpp}",
+    "reason": "超出 M03 文件权限；逻辑已并入 yolo.cpp"
+  },
+  "u_path_impact_warning": "armor.cpp 的确定性初始化修复理论上影响 U 路径的可观测行为；M00 可单独剔除该 hunk",
+  "unverified": [
+    "detect_frame 的 OpenVINO 推理链",
+    "真实图像端到端检测",
+    "legacy_lightbar 实际修正效果"
+  ],
+  "required_assets": [
+    "标注图像集",
+    "已验证灯条特征定义",
+    "新屏点阵特征"
+  ]
+}

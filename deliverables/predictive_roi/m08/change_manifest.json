@@ -1,0 +1,88 @@
+{
+  "module": "M08",
+  "stage": "P4_conditional",
+  "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_version": "M00-CONTRACT-v1",
+  "dependencies": {
+    "Eigen": "3.4.0",
+    "OpenCV": "4.10.0",
+    "fmt": "10.2.1",
+    "spdlog": "1.14.1",
+    "yaml-cpp": "0.8.0",
+    "compiler": "AppleClang 21.0.0.21000401",
+    "platform": "macOS arm64"
+  },
+  "files": [
+    {
+      "path": "tasks/auto_aim/roi/uncertainty.cpp",
+      "before_sha256": null,
+      "after_sha256": "53430488abc81d26e5a7812d9202d038b0b8247f729ffd3d719df85ee1cbe311",
+      "type": "new"
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/predictive_roi/implementation/m08/CMakeLists.txt",
+      "sha256": "e285263dfda790d8c6d870eade09bebd4df56aa2e55ba76ab7eb4f838c032311"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_test_support.hpp",
+      "sha256": "cd82208ce83609d2eac8132e75fcff7abe24b4f15e1bfb068faf88992efe0aca"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_uncertainty_floor_and_missing_errors.cpp",
+      "sha256": "47e794a385d6fcb10ea08d1d6d570c963879579d0ec5ca1ab40ddefb5ed0a65a",
+      "acceptance_ids": [
+        "g4_uncertainty_floor_and_missing_errors"
+      ]
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m08/m08_uncertainty_jacobian_reference.cpp",
+      "sha256": "2517ca6ff1c4e9f1c5aaf046dddeda419ab8bb71dfa73c9cfab930ade0725c05",
+      "acceptance_ids": [
+        "g4_uncertainty_jacobian_reference"
+      ]
+    }
+  ],
+  "patches": {
+    "build_integration": {
+      "path": "deliverables/predictive_roi/m08/patches/build-integration.patch",
+      "sha256": "5f13377cc73d29b4f3f5a081322e398e51b5c282a88dde013739ba4111988eb9",
+      "description": "Historical module-only patch; superseded by integration/frozen-v4-to-current.patch"
+    },
+    "interface": {
+      "path": "deliverables/predictive_roi/m08/patches/interface.patch",
+      "sha256": "60700a4cf9a9d2768dd03e7d3801e20039fc054685d835858de337fc3bbe2a97",
+      "description": "Public contract patch against the frozen V4 baseline; already applied in current tree"
+    }
+  },
+  "results": {
+    "date": "2026-12-04",
+    "configure_exit": 0,
+    "build_exit": 0,
+    "ctest_passed": 2,
+    "ctest_total": 2,
+    "sanitizer_selected_passed": 1,
+    "sanitizer_selected_total": 1,
+    "leak_detection": "disabled: unsupported on this macOS platform"
+  },
+  "unimplemented_or_unverified": [
+    "真实 6 维姿态误差协方差/外部顺序未冻结，测试使用明确标注的合成值",
+    "真实图像时刻误差方差缺资产，保持 nullopt 或显式合成值",
+    "概率覆盖率未用独立真值验证；代码只输出标志，不输出覆盖率数字",
+    "macOS ARM 无法验证 Linux CAN/厂商 SDK/ROS2 整车链路"
+  ],
+  "integration_check": {
+    "path": "deliverables/predictive_roi/integration/INTEGRATION_CHECK.md",
+    "sha256": "9abb1d4bde48fbfaad29e09d90c8f924a9dad22b80485b683e0691b6e8f976cb",
+    "actual_full_runtime_link_exit": 0,
+    "central_passed": 106,
+    "central_skipped": 1,
+    "reviewer_probes_passed": 3,
+    "full_sp_vision_build": "unverified: Linux CAN/vendor SDK/ROS2 target unavailable"
+  },
+  "handoff": {
+    "path": "deliverables/predictive_roi/m08/HANDOFF.md",
+    "sha256": "7947e90764398ab3210df4b9640e8de34e279bd36826b55864f3567369b63d6b"
+  }
+}

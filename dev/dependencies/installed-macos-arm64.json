@@ -1,0 +1,131 @@
+{
+  "package_count": 143,
+  "packages": [
+    {
+      "name": "ceres-solver",
+      "version": "2.2.0",
+      "build": "cpugplhc6e4162_210",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "cmake",
+      "version": "3.31.8",
+      "build": "h54ad630_0",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "eigen",
+      "version": "3.4.0",
+      "build": "h784d473_2",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1",
+      "build": "h2ffa867_0",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopencv",
+      "version": "4.10.0",
+      "build": "headless_py313h29b3eef_15",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopenvino",
+      "version": "2024.6.0",
+      "build": "h97facdf_3",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopenvino-arm-cpu-plugin",
+      "version": "2024.6.0",
+      "build": "h97facdf_3",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopenvino-dev",
+      "version": "2024.6.0",
+      "build": "hfd0296a_3",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopenvino-ir-frontend",
+      "version": "2024.6.0",
+      "build": "hd3d436d_3",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libopenvino-onnx-frontend",
+      "version": "2024.6.0",
+      "build": "h76e6831_3",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "libusb",
+      "version": "1.0.30",
+      "build": "h602ebc4_1",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2",
+      "build": "h3feff0a_1",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "nlohmann_json",
+      "version": "3.12.0",
+      "build": "h784d473_2",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "pkg-config",
+      "version": "0.29.2",
+      "build": "he0b766d_1013",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1",
+      "build": "h9c441cc_0",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "tbb",
+      "version": "2021.13.0",
+      "build": "h66ce52b_4",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "tbb-devel",
+      "version": "2021.13.0",
+      "build": "h41f9aa9_4",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0",
+      "build": "h784d473_1",
+      "subdir": "osx-arm64",
+      "channel": "conda-forge"
+    }
+  ]
+}

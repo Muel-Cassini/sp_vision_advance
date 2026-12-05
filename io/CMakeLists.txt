@@ -11,6 +11,9 @@ add_library(io STATIC
     usbcamera/usbcamera.cpp  
     camera.cpp
     cboard.cpp
+    # [predictive ROI / M02] IMU 时间历史与最新帧邮箱（跨平台，无硬件依赖）。
+    pose_history.cpp
+    frame_delivery.cpp
     dm_imu/dm_imu.cpp
     gimbal/gimbal.cpp
 )

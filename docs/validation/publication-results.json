@@ -1,0 +1,26 @@
+{
+  "date_asia_shanghai": "2026-12-05",
+  "validation_domain": "local_software_and_synthetic",
+  "source_algorithms_changed_during_publication": false,
+  "verified_import_files": 479,
+  "dependency_environment": "reused existing native macOS ARM64 dependencies via ignored local symlink; clean network installation not repeated",
+  "configure_exit_code": 0,
+  "build_exit_code": 0,
+  "build_steps": 1212,
+  "ctest": {
+    "registered": 131,
+    "passed": 130,
+    "skipped": 1,
+    "failed": 0,
+    "skipped_test": "roi_behavior_g3_baseline_profile_regression"
+  },
+  "historical_fixture": {
+    "files": 254,
+    "overrides": 53,
+    "archive_bytes": 55422,
+    "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181"
+  },
+  "clean_checkout_issue_resolved": "prepare_frozen_baseline.py also creates build/implementation-m00 required by existing configuration test; no algorithm or assertion changes",
+  "hardware_or_vehicle_validation": false,
+  "asan_ubsan_repeated_for_publication": false
+}

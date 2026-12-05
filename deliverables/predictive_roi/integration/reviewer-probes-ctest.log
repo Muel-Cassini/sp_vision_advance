@@ -1,0 +1,24 @@
+Internal ctest changing into directory: /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/review-dec04-probes/out
+Test project /Users/angelina/Documents/ChatGPT/RobotMaster/sp_vision_25/build/review-dec04-probes/out
+    Start 1: reviewer_armor
+1/9 Test #1: reviewer_armor ...................   Passed    0.96 sec
+    Start 2: reviewer_timing
+2/9 Test #2: reviewer_timing ..................   Passed    0.11 sec
+    Start 3: reviewer_shoot_mode
+3/9 Test #3: reviewer_shoot_mode ..............   Passed    0.11 sec
+    Start 4: reviewer_ros_position
+4/9 Test #4: reviewer_ros_position ............   Passed    0.11 sec
+    Start 5: reviewer_decoder_ids
+5/9 Test #5: reviewer_decoder_ids .............   Passed    0.10 sec
+    Start 6: reviewer_postprocess_contract
+6/9 Test #6: reviewer_postprocess_contract ....   Passed    0.25 sec
+    Start 7: reviewer_sample_budget
+7/9 Test #7: reviewer_sample_budget ...........   Passed    0.12 sec
+    Start 8: reviewer_switched_target
+8/9 Test #8: reviewer_switched_target .........   Passed    0.11 sec
+    Start 9: reviewer_prediction_control
+9/9 Test #9: reviewer_prediction_control ......   Passed    0.11 sec
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   1.98 sec

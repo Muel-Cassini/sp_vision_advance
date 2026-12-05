@@ -1,0 +1,185 @@
+{
+  "module": "M04",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：几何资产、受检 PnP、支撑区域投影",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    },
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/core/geometry.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "333525e2570ac81a81454c11fb30c7b5c726a0d0eb029950e538e5e1509b5d31"
+    },
+    {
+      "path": "tasks/auto_aim/observation/geometry_resolver.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "064d43cbe1d50e394e62259354f08432e34c81067e6370ad3ef495553876f782"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/CMakeLists.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "fcfcc6ebe6214870f540656222988302ae0e4a98ead81de7c348e3fdb230ad9d"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_geometry_binding.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "8e772f143069792e8a9e7e2555e3b7bed831cab6cf47d55010541a9d3c7b3e35"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_catalog_validation.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "ac09631da847220f782d5eb09794e15901fbacbddefe77c4739bc8626c355d7f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_pnp_ambiguity.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "1d0d3cfe32b135feda366177c18a10126c120eb9d573c786d8aa8fc7cab663ab"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m04/m04_evidence_only.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "b5f816c6add27af10928fadb4eea373358656d1a3084ddf0de86c8ab27e3dfb2"
+    },
+    {
+      "path": "deliverables/predictive_roi/m04/patches/source.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "3a53de4986e5bd73041eab47d07c46dbc8fd8e7fb1ba649ba129e7747d3b782d"
+    },
+    {
+      "path": "deliverables/predictive_roi/m04/patches/build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "44839e5314d970a2b175aaa8255dc3a36019ea1d976fd05279636c8713f7b5ea"
+    },
+    {
+      "path": "deliverables/predictive_roi/m04/patches/interface.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "b37424eadecc511225ed8ef095da761a0abaad0cb442f2db0049c02c8460987d"
+    },
+    {
+      "path": "deliverables/predictive_roi/m04/HANDOFF.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "ba93f7a1297e282f33e96b500aac7e9675b5ff287c0413facccad61bc50f71b3"
+    },
+    {
+      "path": "tasks/auto_aim/solver.cpp",
+      "kind": "modified",
+      "before_sha256": "55281b4c23c19ebff1e49a90c59f8d451be85fe848e8267dadcac47ff09a76a3",
+      "after_sha256": "0bc85fa626d2aa04f8216b40b6b0ec7e72d2c260c88dbdd73cecd14815f721bf",
+      "patch": "patches/source.patch"
+    }
+  ],
+  "tests": [
+    {
+      "id": "m04_geometry_binding",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g0_geometry_definition_binding"
+      ]
+    },
+    {
+      "id": "m04_catalog_validation",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": []
+    },
+    {
+      "id": "m04_pnp_ambiguity",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "synthetic_geometry",
+      "covers": [
+        "g0_pnp_failure_and_ambiguity"
+      ],
+      "note": "合成投影，非真实图像"
+    },
+    {
+      "id": "m04_evidence_only",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "synthetic_geometry",
+      "covers": [
+        "g0_pnp_image_evidence_only"
+      ],
+      "note": "合成投影，非真实图像"
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m04 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "exit_code": 0,
+      "tests": "4/4"
+    }
+  },
+  "defects_found_and_fixed": [
+    "class_matches 只检查字段非空、从不比较类别，导致 two 装甲可用 three 的几何解 PnP：改为真正还原并比较类别",
+    "测试侧覆盖缺口：类别不匹配、v11 类别错配、无类别信息三种情形最初没有断言，负例 0 失败；补测后触发 3 项失败",
+    "测试侧覆盖缺口：legacy 部署拒绝用例没有同时给足其他条件，拒绝可能来自缺数据集键；补强后负例触发 3 项失败"
+  ],
+  "physical_corrections": [
+    "相机光轴是 R_camera2gimbal 第 3 列而非世界 +Z；目标放置需 t_world = R_cg*(0,0,d)+t_cg",
+    "measurement[2] 是世界原点距离而非相机距离（差一个 t_camera2gimbal 偏移）"
+  ],
+  "honest_limitation": "单张图像无法区分正负深度；相机背后与前方同像素。实现保证输出 z>0，但不能声称'拒绝相机背后的点'",
+  "interface_patch": {
+    "path": "patches/interface.patch",
+    "content": "空",
+    "reason": "三个 Solver 方法与两个自由函数均已在框架阶段声明"
+  },
+  "unverified": [
+    "legacy_reference_geometry 常数正确性",
+    "真实图像 PnP 精度",
+    "双解判别（依赖 M05/M06）"
+  ],
+  "required_assets": [
+    "新屏物点坐标与倾角",
+    "旧赛季实拍图",
+    "相机-云台外参复标"
+  ]
+}

@@ -1,0 +1,10 @@
+INIT: image PnP x=5.999997, candidate-0 x=5.999997; position error=0.000000 m; yaw error=0.000000 rad
+EPOCH: old=1 new=2 prediction_present=0
+EPOCH PLAN: mode=1 (predicted_roi=2), crop=0
+GEOMETRY REVISION: mode=1 (predicted_roi=2), crop=0
+CLASS MAP: observed='different-class-map', geometry='armor_properties_v1', allowed_pnp=0
+CALIBRATION: frame=2 kind=4 state_written=1 failure=0
+CALIBRATION: frame=3 kind=1 state_written=1 failure=0
+CALIBRATION: frame=4 kind=3 state_written=1 failure=0
+YAML: weights='synthetic_weights_v1' keypoints='synthetic_corners_tl_tr_bl_br_v1' feature_kind=2 point_ids=0,1,2,3 init_geometry='synthetic_small_v1'
+9 checks, 0 failures

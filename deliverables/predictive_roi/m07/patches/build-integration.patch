@@ -1,0 +1,14 @@
+--- a/tasks/auto_aim/CMakeLists.txt
++++ b/tasks/auto_aim/CMakeLists.txt
+@@ -46,6 +46,10 @@ add_library(auto_aim OBJECT
+     # [predictive ROI / M05] 观测批次连接、创新检验、一对一关联与初始化候选。
+     observation/association.cpp
+     observation/initialization.cpp
++    # [predictive ROI / M07] 调试图/JSONL 记录、有界样本采集、回放评估。
++    roi/debug.cpp
++    data/session.cpp
++    evaluation/replay.cpp
+ )
+ 
+ target_link_libraries(auto_aim io openvino::runtime tinympcstatic)
+\ No newline at end of file

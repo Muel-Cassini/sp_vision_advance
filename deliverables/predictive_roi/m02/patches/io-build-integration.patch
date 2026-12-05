@@ -1,0 +1,13 @@
+--- a/io/CMakeLists.txt
++++ b/io/CMakeLists.txt
+@@ -11,6 +11,10 @@
+     usbcamera/usbcamera.cpp  
+     camera.cpp
+     cboard.cpp
++    # [predictive ROI / M02] IMU 时间历史与最新帧邮箱。
++    # 注意：这两者跨平台可编译；cboard.cpp 仍只在 Linux 上构建（SocketCAN）。
++    pose_history.cpp
++    frame_delivery.cpp
+     dm_imu/dm_imu.cpp
+     gimbal/gimbal.cpp
+ )

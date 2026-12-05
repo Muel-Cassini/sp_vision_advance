@@ -1,0 +1,204 @@
+{
+  "module": "M02",
+  "base_snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+  "contract_revision": "M00-CONTRACT-v1",
+  "phase": "P1 核心：时间映射 + 最新帧 + 非消费式 IMU 历史",
+  "dependencies": [
+    {
+      "name": "cmake",
+      "version": "3.31.8"
+    },
+    {
+      "name": "ninja",
+      "version": "1.13.2"
+    },
+    {
+      "name": "AppleClang",
+      "version": "21.0.0.21000401"
+    },
+    {
+      "name": "Eigen",
+      "version": "3.4.0"
+    },
+    {
+      "name": "OpenCV",
+      "version": "4.10.0"
+    },
+    {
+      "name": "fmt",
+      "version": "10.2.1"
+    },
+    {
+      "name": "spdlog",
+      "version": "1.14.1"
+    }
+  ],
+  "files": [
+    {
+      "path": "tasks/auto_aim/core/time_alignment.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "bb45a5ffbeeef9d19ebb23f0395d2cd26d761cee6188937f19d85465be8bfa12"
+    },
+    {
+      "path": "io/pose_history.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "6d3ac83a86d2395666faecf24e65ef5521237e4064044e799b1968297edf6b70"
+    },
+    {
+      "path": "io/frame_delivery.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "1303fdf372d5d418a2470cffdec417957404b7316986adcc653f13146d333aa2"
+    },
+    {
+      "path": "io/imu_alignment.hpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "4023faaf573e3818a1a43d81131189705aa2e66ae29a0e489a97cde05872b350"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/CMakeLists.txt",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "888371c4e0ad4b59ec035564bf05ff942354417dc3231f682eb216041e1712f5"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_frame_delivery.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "cffc587b7c48f1913ef790aed1f8f3113efaa3c64bd7ee5a96790908aa8af2ad"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_pose_history.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "f74956f97a22ebdcfb007678600484e116051fbe5bf031951d5f8834e901485f"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_time_mapping.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "7f9bdceeab0f9201cc202f6c1110c04bcaf42a1514bc094ff0ca78d66b74a562"
+    },
+    {
+      "path": "tests/predictive_roi/implementation/m02/m02_eligibility.cpp",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "ae3cc4fb03087cb8ae505acedf9775a8d9357d700f4ad9e3b6b6cca45506704b"
+    },
+    {
+      "path": "deliverables/predictive_roi/m02/patches/interface.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "ba90adfe18d0ce29a8522c1e40d24cc4d8f9651d8f6529bd73af9ad51e4292d3"
+    },
+    {
+      "path": "deliverables/predictive_roi/m02/patches/build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "1e705d27fbe257db75e58ef9e792e78051edd562cedb22306595e47409a371df"
+    },
+    {
+      "path": "deliverables/predictive_roi/m02/patches/io-build-integration.patch",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "3b43752685f29a980964d69975d15b0a3ba4e48f5d8a77bc0f97fc838f1891f0"
+    },
+    {
+      "path": "deliverables/predictive_roi/m02/HANDOFF.md",
+      "kind": "added",
+      "before_sha256": null,
+      "after_sha256": "05fa59ad956cfe609a0d2e8c1eaec444085983e41bcca732f1a05c22e004c13d"
+    },
+    {
+      "path": "tasks/auto_aim/core/time_alignment.hpp",
+      "kind": "modified",
+      "before_sha256": "772cc6f298075ccbb58911b48ecb900913b76b6f1f465497d39b3690c0659ec8",
+      "after_sha256": "38cdbde113bac7ad27b727b1fb6b21a2377174bec4edf53d2eb86ff34b395e69",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "io/cboard.hpp",
+      "kind": "modified",
+      "before_sha256": "e849c751745081414c30c0e32fab297175ab4af6c79d096a66c72985dc90a503",
+      "after_sha256": "0488b01e2932afda1e5c03f0c1e4f229fe826222d5040fcf63cefd8045ab0c3a",
+      "patch": "patches/interface.patch"
+    },
+    {
+      "path": "io/cboard.cpp",
+      "kind": "modified",
+      "before_sha256": "71b1428237497121198f8c9c8ad7b134d3dc349c0e84c09db39690af1ed9f9a7",
+      "after_sha256": "ce3a8dc96d75b9339e9736b31fde44e393e1a6cd62e34b64f5a65870329aff5f",
+      "patch": "模块源码补丁（见 HANDOFF）"
+    }
+  ],
+  "tests": [
+    {
+      "id": "m02_frame_delivery",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g1_latest_frame_delivery"
+      ]
+    },
+    {
+      "id": "m02_pose_history",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g1_imu_history_bounded_query"
+      ]
+    },
+    {
+      "id": "m02_time_mapping",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g1_time_mapping_signs"
+      ]
+    },
+    {
+      "id": "m02_eligibility",
+      "exit_code": 0,
+      "status": "passed",
+      "validation_domain": "software_behaviour",
+      "covers": [
+        "g1_eligibility_epoch_and_age"
+      ]
+    }
+  ],
+  "test_command": "python3 dev/dependencies/run.py ctest --test-dir build/implementation-m02 --output-on-failure",
+  "sanitizers": {
+    "asan_ubsan": {
+      "exit_code": 0,
+      "tests": "4/4"
+    },
+    "tsan": {
+      "exit_code": 0,
+      "tests": "4/4",
+      "note": "修复了一处测试侧 unique_ptr 数据竞争"
+    }
+  },
+  "defects_found_and_fixed": [
+    "LatestFrameMailbox 析构 use-after-free（等待者访问已释放 State，segfault）：加 active_waiters + shutdown_complete 等待",
+    "bracket_until 把永久不可能的查询误报为 timeout：改为 tri-state（satisfied/impossible/pending）",
+    "测试侧 unique_ptr 数据竞争（TSan 发现）：主线程独占所有权，线程只用裸指针"
+  ],
+  "coverage_gap_found_and_fixed": "非消费断言最初过弱，消费首个样本时 0 项失败；补强为反复查询后再查早期时刻",
+  "platform_unverified": [
+    "CBoard::imu_at_with_metadata（需 linux/can.h）",
+    "相机 SDK 时间戳与 dc/di 真实数值"
+  ],
+  "interface_patch_reason": "ImuAlignment 从 cboard.hpp 移至 io/imu_alignment.hpp，使其可离线编译；cboard.hpp 仍包含该头，行为不变",
+  "required_assets": [
+    "dc = camera_rx - exposure",
+    "di = imu_rx - sample",
+    "两者的不确定度"
+  ],
+  "build_integration_note": "build-integration.patch 以 M00+M01 已应用为前提"
+}
