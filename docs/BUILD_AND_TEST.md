@@ -14,7 +14,7 @@ python3 dev/dependencies/run.py ctest --test-dir build/roi --output-on-failure -
 
 已有 .deps/env 时不用重复安装。锁与安装器只适用于 macOS ARM64，不要在 Linux/Intel Mac 上使用该锁。依赖版本和锁文件见 [原依赖记录](../dev/dependencies/README.md)。OpenVINO CPU 需要正常的本机 JIT 执行权限；受限代理环境报 Xbyak err=11 时，使用获准的原生执行环境，不更换成假后端。
 
-恢复脚本不修改生产源码或历史清单，也不从当前 HEAD 猜测旧框架。它核验发布夹具、历史 SHA256 和 7 份冻结参考文档，恢复到忽略的 build/predictive_roi/m00-frozen。同时创建旧配置测试需要的 build/implementation-m00 临时目录。该目录是历史输入夹具，不是上传开发者的整个 build 缓存。修改生产代码后仍可恢复，因为变化前的 53 份小文件在 overlay 中。
+恢复脚本不修改生产源码或历史清单，也不从当前 HEAD 猜测旧框架。它核验发布夹具、历史 SHA256 和 7 份冻结参考文档，恢复到忽略的 build/predictive_roi/m00-frozen。同时创建旧配置测试需要的 build/implementation-m00 临时目录。该目录是历史输入夹具，不是上传开发者的整个 build 缓存。覆盖现有改动所需的 54 份历史小文件在 overlay 中；未来修改其他冻结文件时需补入哈希匹配的旧文件。完整性检查会主动拒绝缺少覆盖的改动。
 
 聚焦本次修补：
 
@@ -58,9 +58,10 @@ sentry 目标仅在根 CMake 找到所需 ROS2 环境时创建。实际入口：
 
 ```bash
 python3 dev/predictive_roi/verify_handoff.py
+python3 dev/predictive_roi/verify_handoff.py --fresh-restore
 python3 dev/predictive_roi/verify_handoff.py --verify-import
 ```
 
-第一条验证新交接文档链接及冻结夹具。第二条另核对首发导入源码与 SOURCE_PROVENANCE.json；后续算法 PR 改变代码时不要求仍等于首发快照。source-integrity 工作流执行第一条与夹具恢复，使用标准库，不宣称跑过 C++、模型、录像或硬件验收。
+第一条验证新交接文档链接、冻结夹具和干净检出所需的历史覆盖。第二条额外在空临时目录恢复，不复用已有 build 缓存，CI 使用此模式。第三条另核对首发导入源码与 SOURCE_PROVENANCE.json；后续算法 PR 改变代码时不要求仍等于首发快照。source-integrity 使用标准库，不宣称跑过 C++、模型、录像或硬件验收。
 
 历史 dev/predictive_roi/package_integration.py 用于从冻结工作树重建旧模块补丁；当前协作直接提交源码/PR，不需要重复应用这些补丁。

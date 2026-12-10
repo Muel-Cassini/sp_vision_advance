@@ -7,8 +7,11 @@
   "algorithm_files_changed_this_turn": false,
   "frozen_fixture": {
     "files": 254,
-    "overlay_entries": 53,
-    "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181"
+    "overlay_entries": 54,
+    "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
+    "archive_sha256": "fb373b5868daf2f7549477a171587610a235cd709647e712457c6d85350c048b",
+    "fresh_restore_verified": true,
+    "pre_existing_build_cache_used": false
   },
   "build": {
     "steps": 1181,
@@ -39,7 +42,7 @@
     "required_limits_unset": true,
     "status": "not_executed"
   },
-  "protected_source_and_asset_files": 351,
+  "protected_source_and_asset_files": 349,
   "protected_files_changed": 0,
   "remote_uploaded_document_preserved": true,
   "git_diff_check_exit_code": 0,
@@ -51,5 +54,19 @@
   "intel_gpu_run": false,
   "linux_vehicle_run": false,
   "vehicle_run": false,
-  "handoff_links": 68
+  "handoff_links": 68,
+  "publication_ci_initial": {
+    "commit": "9807c86dab319456bb41aa35e80f6fae5ecf466d",
+    "run_id": 48571513957,
+    "conclusion": "failure",
+    "cause": "missing historical tools/thread_safe_queue.hpp override; masked by local cached frozen tree"
+  },
+  "fixture_repair": {
+    "historical_file": "tools/thread_safe_queue.hpp",
+    "source_commit": "84e0a6675a9d1420edfb8731a017c2a88b3e79e2",
+    "bytes": 2280,
+    "sha256": "34002cdf16d5ac3968e68ce0c83532b6b76be9834562584fc490a4cda5f6f55d",
+    "snapshot_id_changed": false,
+    "cpp_expectations_changed": false
+  }
 }

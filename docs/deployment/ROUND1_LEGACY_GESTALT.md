@@ -194,7 +194,7 @@ cd sp_vision_advance
 git status --short --branch
 git rev-parse HEAD
 git switch -c codex/gestalt-round1-integration
-python3 dev/predictive_roi/verify_handoff.py
+python3 dev/predictive_roi/verify_handoff.py --fresh-restore
 python3 -m json.tool docs/deployment/round1_session.template.json
 ```
 

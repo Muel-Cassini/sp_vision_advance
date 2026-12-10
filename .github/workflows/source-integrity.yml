@@ -8,6 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check handoff links and frozen fixture
-        run: python3 dev/predictive_roi/verify_handoff.py
+        run: python3 dev/predictive_roi/verify_handoff.py --fresh-restore
       - name: Restore and verify historical test inputs
         run: python3 dev/predictive_roi/prepare_frozen_baseline.py

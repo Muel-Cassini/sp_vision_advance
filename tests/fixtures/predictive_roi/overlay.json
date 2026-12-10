@@ -2,7 +2,7 @@
   "format": "sp-vision-frozen-overlay-v1",
   "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181",
   "archive": "frozen-v4-overlay.tar.gz",
-  "sha256": "3141d23243c50b1a51f7c0eb465badbfcd7947ff58c22c8d19ebc258ec175284",
+  "sha256": "fb373b5868daf2f7549477a171587610a235cd709647e712457c6d85350c048b",
   "overrides": [
     ".gitignore",
     "configs/sentry.yaml",
@@ -56,7 +56,8 @@
     "tests/predictive_roi/CMakeLists.txt",
     "tests/predictive_roi/contract_headers.cpp",
     "tests/predictive_roi/pending_cases.cmake",
-    "tests/topic_loop_test.cpp"
+    "tests/topic_loop_test.cpp",
+    "tools/thread_safe_queue.hpp"
   ],
   "snapshot_files": 254
 }

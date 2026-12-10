@@ -6,6 +6,8 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
+import tempfile
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,6 +25,7 @@ DOCS = ['README.md', 'NOTICE.md', 'CONTRIBUTING.md', 'docs/HANDOFF.md',
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--verify-import', action='store_true', help='also compare source files to the first-publication snapshot')
+    parser.add_argument('--fresh-restore', action='store_true', help='restore historical inputs in an empty temporary directory')
     args = parser.parse_args()
     count = 0
     for name in DOCS:
@@ -40,6 +43,29 @@ def main():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     snapshot, overlay = module.inputs(ROOT)
+    # A valid cached frozen tree can hide a missing override after later source edits.
+    # Check that a clean checkout has every historical byte before trusting the cache.
+    for name, expected in snapshot['files'].items():
+        if name not in overlay:
+            source = ROOT / name
+            if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != expected['sha256']:
+                raise SystemExit('Missing historical override for changed source: ' + name)
+    if args.fresh_restore:
+        with tempfile.TemporaryDirectory(prefix='sp-vision-frozen-check-') as directory:
+            fresh = Path(directory)
+            names = set(snapshot['files']) | set(snapshot['reference_documents'])
+            names.update({'docs/predictive_roi/implementation_prompts/SOURCE_SNAPSHOT.json',
+                          'tests/fixtures/predictive_roi/overlay.json',
+                          'tests/fixtures/predictive_roi/frozen-v4-overlay.tar.gz'})
+            for name in names:
+                module.relative(name)
+                source = ROOT / name
+                if source.is_file():
+                    target = fresh / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+            module.restore(fresh)
+            print('Fresh restore verified: no pre-existing build cache used')
     if args.verify_import:
         manifest = json.loads((ROOT / 'SOURCE_PROVENANCE.json').read_text())
         for name, expected in manifest['imported_files'].items():
