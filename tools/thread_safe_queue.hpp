@@ -6,6 +6,7 @@
 #include <iostream>
 #include <mutex>
 #include <queue>
+#include <utility>
 
 namespace tools
 {
@@ -19,7 +20,7 @@ public:
   {
   }
 
-  void push(const T & value)
+  void push(T value)
   {
     std::unique_lock<std::mutex> lock(mutex_);
 
@@ -32,7 +33,7 @@ public:
       }
     }
 
-    queue_.push(value);
+    queue_.push(std::move(value));
     not_empty_condition_.notify_all();
   }
 

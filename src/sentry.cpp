@@ -1,6 +1,9 @@
 #include <fmt/core.h>
 
+#include <atomic>
 #include <chrono>
+#include <list>
+#include <utility>
 #include <memory>
 #include <opencv2/opencv.hpp>
 #include <thread>
@@ -10,6 +13,7 @@
 #include "io/ros2/ros2.hpp"
 #include "io/usbcamera/usbcamera.hpp"
 #include "tasks/auto_aim/aimer.hpp"
+#include "tasks/auto_aim/multithread/async_detector.hpp"
 #include "tasks/auto_aim/runtime/frame_processor.hpp"
 #include "tasks/auto_aim/shooter.hpp"
 #include "tasks/auto_aim/solver.hpp"
@@ -95,8 +99,48 @@ int main(int argc, char * argv[])
 
   const bool corrected = config->pipeline.profile == core::ExecutionProfile::corrected_baseline;
   if (corrected) camera.enable_corrected_delivery();
+
+  // U 路径可选异步：采集线程只负责取帧，推理线程只持有独立 YOLO，
+  // 主线程继续做 Decider/Tracker/Aimer/Shooter。corrected 路径暂保持同步，
+  // 等 C/R 资产确认后再把 prepare/finish 接进同一队列。
+  auto_aim::multithread::AsyncInferenceConfig async_config;
+  bool async_u = false;
+  if (!corrected) {
+    async_config = auto_aim::multithread::load_async_inference_config(config_path);
+    async_u = async_config.enabled;
+  }
+  std::unique_ptr<auto_aim::multithread::AsyncDetector> async_detector;
+  std::atomic<bool> capture_quit{false};
+  std::thread capture_thread;
+  if (async_u) {
+    try {
+      async_detector = std::make_unique<auto_aim::multithread::AsyncDetector>(
+        config_path, async_config, false);
+    } catch (const std::exception & e) {
+      // 第二个模型加载失败时退回同步 U，不因为异步优化让整机起不来。
+      tools::logger()->error("[sentry] async detector init failed, fallback to sync: {}", e.what());
+      async_u = false;
+    }
+  }
+  if (async_u) {
+    capture_thread = std::thread([&] {
+      while (!capture_quit.load() && !exiter.exit()) {
+        cv::Mat image;
+        std::chrono::steady_clock::time_point t;
+        camera.read(image, t);
+        async_detector->push(std::move(image), t);
+      }
+    });
+    tools::logger()->info(
+      "[sentry] U-path async detector enabled (queue={}, max_age={:.0f}ms)",
+      async_config.queue_size, async_config.max_frame_age_ms);
+  }
+
   cv::Mat img;
   std::chrono::steady_clock::time_point timestamp;
+  auto last_command_time = steady_clock::now();
+  auto fps_started = steady_clock::now();
+  std::size_t fps_frames = 0;
 
   while (!exiter.exit()) {
     std::optional<io::CapturedFrame> captured;
@@ -105,12 +149,29 @@ int main(int argc, char * argv[])
       if (!captured) { cboard.send({false, false, 0, 0}); continue; }
       img = *captured->original_image;
       timestamp = captured->timing.recorded_timestamp;
-    } else camera.read(img, timestamp);
+    } else if (!async_u) camera.read(img, timestamp);
     decider.get_invincible_armor(ros2.subscribe_enemy_status());
     if (config->pipeline.profile == core::ExecutionProfile::upstream_reference) {
+      std::list<auto_aim::Armor> armors;
+      if (async_u) {
+        bool got = false;
+        while (!exiter.exit() && !got) {
+          got = async_detector->try_pop(armors, timestamp);
+          if (!got) {
+            // 推理线程长时间没有产出时主动发“不控制”，避免下位机保持上一帧旧角。
+            if (steady_clock::now() - last_command_time > 100ms) {
+              cboard.send({false, false, 0, 0});
+              last_command_time = steady_clock::now();
+            }
+            std::this_thread::sleep_for(2ms);
+          }
+        }
+        if (!got) break;
+      } else {
+        armors = yolo.detect(img);
+      }
       solver.set_R_gimbal2world(cboard.imu_at(timestamp - 1ms));
       const auto gimbal = tools::eulers(solver.R_gimbal2world(), 2, 1, 0);
-      auto armors = yolo.detect(img);
       decider.armor_filter(armors);
       decider.set_priority(armors);
       auto targets = tracker.track(armors, timestamp);
@@ -119,6 +180,19 @@ int main(int argc, char * argv[])
         : aimer.aim_legacy_reference(targets, timestamp, cboard.bullet_speed, cboard.shoot_mode);
       command.shoot = shooter.shoot(command, aimer, targets, gimbal);
       cboard.send(command);
+      last_command_time = steady_clock::now();
+      if (async_u) {
+        ++fps_frames;
+        const auto now = steady_clock::now();
+        if (now - fps_started >= 1s) {
+          const double seconds = std::chrono::duration<double>(now - fps_started).count();
+          tools::logger()->info(
+            "[sentry] U async fps={:.1f} dropped={}", fps_frames / seconds,
+            async_detector->dropped_frames());
+          fps_frames = 0;
+          fps_started = now;
+        }
+      }
       ros2.publish(decider.get_target_info(armors, targets));
       continue;
     }
@@ -196,5 +270,8 @@ int main(int argc, char * argv[])
     Eigen::Vector4d target_info = decider.get_target_info(processed.armors, processed.targets);
     ros2.publish(target_info);
   }
+
+  capture_quit = true;
+  if (capture_thread.joinable()) capture_thread.join();
   return 0;
 }

@@ -26,6 +26,7 @@
 - 保存逐帧裁剪/实际整数缩放/补边变换，完整恢复原图坐标；失锁、过期、无效 ROI 和周期搜索走全图，每帧至多一次主检测。
 - 接入唯一正式状态提交、本帧控制资格和发送前复核；预测角点不充当检测，漏检不刷新真实观测时刻。
 - 提供默认关闭的 G4 扩展：保守不确定性边界、预热模型池与输入档位、局部定位、独立校准 R，以及有界困难样本采集。
+- U 路径接入异步检测：采集线程只取帧，独立 YOLO 推理线程做 detect，主线程继续 Tracker/Aimer/Shooter；队列满丢旧帧，结果超过 `max_frame_age_ms` 丢弃。
 
 ## 快速验证
 
@@ -41,11 +42,11 @@ python3 dev/dependencies/run.py ctest --test-dir build/roi --output-on-failure -
 
 `prepare_frozen_baseline.py` 用发布的 55 KB 历史差异夹具与哈希匹配的仓库文件恢复 M00 冻结基线，无需获取开发者的 `build/`。依赖锁只适用于 macOS ARM64；Linux 的构建入口、依赖差异及整车限制见 [构建文档](docs/BUILD_AND_TEST.md)。
 
-当前软件验收为 **130 Passed、1 Skipped、0 Failed**；唯一跳过项为完整 U/C 录制场次行为回归。独立新构建的 `round7_regressions` 为 **176 个断言、0 失败**。发布副本的验证记录以 [验证页](docs/validation/2026-12-05.md) 为准，根目录 CI 只检查交接资料和夹具完整性，不代表算法或硬件验收。
+当前软件验收为 **132 项注册、131 Passed、1 Skipped、0 Failed**；唯一跳过项为完整 U/C 录制场次行为回归。独立新构建的 `round7_regressions` 为 **176 个断言、0 失败**。发布副本的验证记录以 [验证页](docs/validation/2026-12-05.md) 为准，根目录 CI 只检查交接资料和夹具完整性，不代表算法或硬件验收。
 
 ## 当前边界
 
-- 主要接入同步 `src/sentry.cpp`；其他旧入口没有全部迁移。异步结果绑定已有校验接口，尚无新增异步执行器。
+- 主要接入 `src/sentry.cpp`；U 路径已增加 `AsyncDetector`（独立 YOLO 推理线程、有界队列、结果年龄门控），在 `configs/sentry.yaml` 的 `async_inference` 中默认开启，可关闭。C/R 路径仍同步；V4 的异步执行器尚未接入。
 - `upstream_reference` 是 U 原参考路径；`corrected_baseline` 且 ROI 关闭是 C 修正后全图；同一 corrected 链开启 ROI 是 R。关闭 ROI 不会自动关闭时间、关联和提交修补。
 - 新点阵屏结构、尺寸、关键点定义、安装几何和训练资产尚未确认。未知几何只检测/采样；合法 PnP 但缺 ROI 支撑时可全图跟踪。
 - 现有示例标定、模型和配置用于兼容验证，不能当成本队机器或新装甲事实。没有宣称完整自车平移补偿、概率覆盖保证或实车效果。

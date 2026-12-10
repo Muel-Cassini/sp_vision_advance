@@ -22,6 +22,7 @@ add_library(auto_aim OBJECT
     yolos/yolo11.cpp
     multithread/commandgener.cpp
     multithread/mt_detector.cpp
+    multithread/async_detector.cpp
     planner/planner.cpp
     # [predictive ROI] 配置、核心时序/几何、观测层与 ROI/运行时编排。
     # 新增源文件必须显式列入，否则不会被编译（此前的 M00 列表只含两个配置源）。

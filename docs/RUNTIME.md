@@ -10,6 +10,22 @@
 
 原 configs/sentry.yaml 默认仍可走 U，不会因为本仓库存在 ROI 代码就自动开启它。主要 corrected 编排入口是 src/sentry.cpp；旧 standard、uav、多线程等入口没有全部接入新链。
 
+## U 路径异步检测
+
+`configs/sentry.yaml` 的 `async_inference` 只作用于 U 路径（`upstream_reference`）：
+
+```yaml
+async_inference:
+  enabled: true
+  queue_size: 4        # 相机线程到推理线程的积压上限；满时丢旧帧
+  max_frame_age_ms: 80 # 结果年龄超过该值直接丢弃，不进入跟踪
+```
+
+- 采集线程只做 `camera.read` 并入队；独立 YOLO 实例在推理线程做 `detect`；主线程继续 Decider/Tracker/Aimer/Shooter。
+- 队列满丢旧帧，主线程拿到的总是较新的结果；没有结果超过 100 ms 时主动发“不控制”，避免下位机保持旧角。
+- 关闭该项即回到同步 U；C/R 路径当前仍同步，`async_inference` 对 corrected 不生效。V4 的异步执行器（prepare/submit/finish + `InferenceJob`）尚未接入。
+- 这是吞吐优化：预计 1.3–1.8×（取决于推理与跟踪耗时），不改变单帧精度或命中率；没有目标硬件实测前不报具体数字。
+
 ## 检测后端与模型资产
 
 当前同步 checked 路径支持 OpenVINO 的 YOLOv5 和 YOLO11 四关键点分支，第一阶段固定 640×640 输入。现有权重的实际输出分别为 [1,25200,22] 与 [1,50,8400]；二者解码/类别布局不同，不互换解析器。YOLOv8 和旧多线程入口未完成相同的预测 ROI 接入，启动能力检查会拒绝不兼容组合。

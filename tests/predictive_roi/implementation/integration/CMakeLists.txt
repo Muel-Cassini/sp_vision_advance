@@ -189,6 +189,15 @@ target_link_libraries(sentry_entry_compile PRIVATE Eigen3::Eigen ${OpenCV_LIBS}
 add_test(NAME sentry_entry_compile COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target sentry_entry_compile)
 set_tests_properties(sentry_entry_compile PROPERTIES LABELS "compile;production_entry")
 
+# Compile the U-path async detector translation unit; no camera/model is loaded.
+add_library(async_detector_compile OBJECT
+  ${INTEGRATION_REPOSITORY_ROOT}/tasks/auto_aim/multithread/async_detector.cpp)
+target_include_directories(async_detector_compile PRIVATE ${INTEGRATION_REPOSITORY_ROOT} ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(async_detector_compile PRIVATE Eigen3::Eigen ${OpenCV_LIBS}
+  fmt::fmt spdlog::spdlog yaml-cpp::yaml-cpp openvino::runtime)
+add_test(NAME async_detector_compile COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target async_detector_compile)
+set_tests_properties(async_detector_compile PROPERTIES LABELS "compile;production_entry")
+
 add_executable(round3_regressions round3_regressions.cpp ${INTEGRATION_SOURCES})
 target_include_directories(round3_regressions PRIVATE ${INTEGRATION_REPOSITORY_ROOT} ${OpenCV_INCLUDE_DIRS})
 target_compile_definitions(round3_regressions PRIVATE M05_REPOSITORY_ROOT="${INTEGRATION_REPOSITORY_ROOT}")
