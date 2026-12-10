@@ -15,6 +15,8 @@
 | 当前真实验证结果与未验证项 | [验证记录](docs/validation/2026-12-05.md) |
 | 开分支、提交 PR、补充实验记录 | [协作约定](CONTRIBUTING.md) |
 | 上游决策/控制层遗漏、异步推理定位与 V4 效果评估 | [分析记录](docs/analysis/2026-12-09_upstream_review_and_v4_assessment.md) |
+| 上游还有哪些高价值模块没检查/没落地 | [未完全检查清单](docs/analysis/2026-12-09_upstream_backlog.md) |
+| 本次改动、验证边界与异步性能结论 | [变更记录](docs/CHANGELOG.md) |
 | 最高价值的下一步任务 | [后续验证入口](docs/NEXT_STEPS.md) |
 
 ## 本轮改了什么
