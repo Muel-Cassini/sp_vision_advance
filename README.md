@@ -10,9 +10,10 @@
 | --- | --- |
 | 第一天接手：当前完成度、入口与模块边界 | [队员接手指南](docs/HANDOFF.md) |
 | 安装依赖、从干净副本构建与运行测试 | [构建与测试](docs/BUILD_AND_TEST.md) |
+| 旧装甲、i7-13620H 与 Steam 格式塔首轮接入 | [完整部署方案](docs/deployment/ROUND1_LEGACY_GESTALT.md)、[跨电脑交接](docs/deployment/ROUND1_HANDOFF.md) |
 | U/C/R 模式、配置条件、启动和回退 | [配置与运行](docs/RUNTIME.md) |
 | 时间、几何、观测及一次提交的约束 | [实际链路与接口](docs/ARCHITECTURE.md) |
-| 当前真实验证结果与未验证项 | [验证记录](docs/validation/2026-12-05.md) |
+| 当前真实验证结果与未验证项 | [最新验证记录](docs/validation/2026-12-10.md)、[首发验证](docs/validation/2026-12-05.md) |
 | 开分支、提交 PR、补充实验记录 | [协作约定](CONTRIBUTING.md) |
 | 上游决策/控制层遗漏、异步推理定位与 V4 效果评估 | [分析记录](docs/analysis/2026-12-09_upstream_review_and_v4_assessment.md) |
 | 上游还有哪些高价值模块没检查/没落地 | [未完全检查清单](docs/analysis/2026-12-09_upstream_backlog.md) |
@@ -44,10 +45,11 @@ python3 dev/dependencies/run.py ctest --test-dir build/roi --output-on-failure -
 
 `prepare_frozen_baseline.py` 用发布的 55 KB 历史差异夹具与哈希匹配的仓库文件恢复 M00 冻结基线，无需获取开发者的 `build/`。依赖锁只适用于 macOS ARM64；Linux 的构建入口、依赖差异及整车限制见 [构建文档](docs/BUILD_AND_TEST.md)。
 
-当前软件验收为 **132 项注册、131 Passed、1 Skipped、0 Failed**；唯一跳过项为完整 U/C 录制场次行为回归。独立新构建的 `round7_regressions` 为 **176 个断言、0 失败**。发布副本的验证记录以 [验证页](docs/validation/2026-12-05.md) 为准，根目录 CI 只检查交接资料和夹具完整性，不代表算法或硬件验收。
+当前软件验收为 **132 项注册、131 Passed、1 Skipped、0 Failed**；唯一跳过项为完整 U/C 录制场次行为回归。独立新构建的 `round7_regressions` 为 **176 个断言、0 失败**。本次发布复核见 [最新验证页](docs/validation/2026-12-10.md)，根目录 CI 只检查交接资料和夹具完整性，不代表算法或硬件验收。
 
 ## 当前边界
 
+- 2026-12-10 首轮计划固定旧装甲权重和 640 输入，比较预测 ROI、时间对齐与最新帧异步调度；格式塔桥、仿真入口和 C/R 异步执行器尚未实现。用户已确认 Steam 版，BuildID/接口/拓扑仍待核验，见部署方案与验收表。
 - 主要接入 `src/sentry.cpp`；U 路径已增加 `AsyncDetector`（独立 YOLO 推理线程、有界队列、结果年龄门控），在 `configs/sentry.yaml` 的 `async_inference` 中默认开启，可关闭。C/R 路径仍同步；V4 的异步执行器尚未接入。
 - `upstream_reference` 是 U 原参考路径；`corrected_baseline` 且 ROI 关闭是 C 修正后全图；同一 corrected 链开启 ROI 是 R。关闭 ROI 不会自动关闭时间、关联和提交修补。
 - 新点阵屏结构、尺寸、关键点定义、安装几何和训练资产尚未确认。未知几何只检测/采样；合法 PnP 但缺 ROI 支撑时可全图跟踪。

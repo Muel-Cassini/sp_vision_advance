@@ -4,6 +4,8 @@
 
 ## 推荐接手顺序
 
+旧装甲与 Steam 格式塔首轮接手优先阅读 [部署方案](deployment/ROUND1_LEGACY_GESTALT.md)、[验收矩阵](deployment/ROUND1_ACCEPTANCE.md) 和 [另一台电脑交接](deployment/ROUND1_HANDOFF.md)。本轮已记录方案，尚无仿真可执行入口；C/R 异步可以用旧板兼容资产推进，不必等待新屏。
+
 1. 读根 README、ARCHITECTURE.md 和验证记录，确认完成范围。
 2. 安装对应平台依赖，恢复冻结夹具，完成离线 CTest。优先看 round7_regressions 的真实模型/Tracker 正反例。
 3. 确认自己的任务是检测、时序、几何、状态、ROI、控制还是数据；先读表中的生产入口和对应测试。

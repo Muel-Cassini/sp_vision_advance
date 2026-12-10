@@ -1,0 +1,308 @@
+Internal ctest changing into directory: $REPO_ROOT/build/roi
+Test project $REPO_ROOT/build/roi
+        Start  14: g4_replay_isolation_and_metric_scope
+        Start 120: dec04_replay_runtime
+        Start  48: g3_frame_processor_single_path
+        Start 105: g4_runtime_pipeline_integration
+  1/132 Test #105: g4_runtime_pipeline_integration ...............   Passed    3.04 sec
+        Start 132: round7_regressions
+  2/132 Test  #48: g3_frame_processor_single_path ................   Passed    3.05 sec
+        Start   7: g4_resolution_tensor_decoder_shapes
+  3/132 Test  #14: g4_replay_isolation_and_metric_scope ..........   Passed    4.03 sec
+        Start  56: m00_frozen_baseline_verify
+  4/132 Test #120: dec04_replay_runtime ..........................   Passed    4.04 sec
+        Start 100: m09_resolution_tensor_decoder
+  5/132 Test #132: round7_regressions ............................   Passed    1.59 sec
+        Start  16: g4_resolution_missing_assets_disabled
+  6/132 Test #100: m09_resolution_tensor_decoder .................   Passed    1.21 sec
+        Start 108: dec04_armor
+  7/132 Test   #7: g4_resolution_tensor_decoder_shapes ...........   Passed    2.22 sec
+        Start  10: g4_localizer_asset_and_budget_gate
+  8/132 Test  #16: g4_resolution_missing_assets_disabled .........   Passed    0.93 sec
+        Start 124: round2_regressions
+  9/132 Test  #56: m00_frozen_baseline_verify ....................   Passed    1.74 sec
+        Start 121: dec04_runtime_logging
+ 10/132 Test #108: dec04_armor ...................................   Passed    0.74 sec
+        Start 125: sentry_entry_compile
+ 11/132 Test #125: sentry_entry_compile ..........................   Passed    0.11 sec
+        Start 113: dec04_postprocess_contract
+ 12/132 Test  #10: g4_localizer_asset_and_budget_gate ............   Passed    0.92 sec
+        Start 118: dec04_nonempty_commit
+ 13/132 Test #121: dec04_runtime_logging .........................   Passed    0.60 sec
+        Start 131: round6_regressions
+ 14/132 Test #113: dec04_postprocess_contract ....................   Passed    0.42 sec
+        Start   1: roi_framework_headers_compile
+ 15/132 Test   #1: roi_framework_headers_compile .................   Passed    0.05 sec
+        Start 127: round3_regressions
+ 16/132 Test #118: dec04_nonempty_commit .........................   Passed    0.42 sec
+        Start 103: m09_localizer_asset_and_budget_gate
+ 17/132 Test #124: round2_regressions ............................   Passed    1.29 sec
+        Start  13: g3_sample_buffer_budget
+ 18/132 Test #103: m09_localizer_asset_and_budget_gate ...........   Passed    0.38 sec
+        Start 129: round5_regressions
+ 19/132 Test  #13: g3_sample_buffer_budget .......................   Passed    0.18 sec
+        Start 130: round5_async_regressions
+ 20/132 Test #131: round6_regressions ............................   Passed    0.88 sec
+        Start 128: round4_regressions
+ 21/132 Test #127: round3_regressions ............................   Passed    1.27 sec
+        Start  25: g1_skipped_frame_feedback
+ 22/132 Test #129: round5_regressions ............................   Passed    1.42 sec
+        Start 107: validator_link_check
+ 23/132 Test #130: round5_async_regressions ......................   Passed    1.90 sec
+        Start   5: g4_uncertainty_floor_and_missing_errors
+ 24/132 Test #128: round4_regressions ............................   Passed    2.23 sec
+        Start  26: g0_model_candidate_bounds
+ 25/132 Test  #25: g1_skipped_frame_feedback .....................   Passed    2.13 sec
+        Start  27: g0_initialization_snapshot_value
+ 26/132 Test #107: validator_link_check ..........................   Passed    2.11 sec
+        Start  12: g3_bounded_sample_collection
+ 27/132 Test   #5: g4_uncertainty_floor_and_missing_errors .......   Passed    1.97 sec
+        Start  30: g0_pnp_image_evidence_only
+ 28/132 Test  #26: g0_model_candidate_bounds .....................   Passed    1.76 sec
+        Start   6: g4_uncertainty_jacobian_reference
+ 29/132 Test  #27: g0_initialization_snapshot_value ..............   Passed    1.61 sec
+        Start  33: g3_transform_roundtrip
+ 30/132 Test  #12: g3_bounded_sample_collection ..................   Passed    1.52 sec
+        Start 123: root_non_sentry_dependency_check
+ 31/132 Test  #30: g0_pnp_image_evidence_only ....................   Passed    1.52 sec
+        Start  28: g0_shared_propagation_equivalence
+ 32/132 Test   #6: g4_uncertainty_jacobian_reference .............   Passed    1.73 sec
+        Start  29: g0_pnp_failure_and_ambiguity
+ 33/132 Test  #33: g3_transform_roundtrip ........................   Passed    1.81 sec
+        Start  35: g1_imu_history_bounded_query
+ 34/132 Test #123: root_non_sentry_dependency_check ..............   Passed    1.95 sec
+        Start  67: m02_frame_delivery
+ 35/132 Test  #28: g0_shared_propagation_equivalence .............   Passed    1.89 sec
+        Start  40: g2_initialization_single_consumption
+ 36/132 Test  #29: g0_pnp_failure_and_ambiguity ..................   Passed    1.73 sec
+        Start  34: g3_refinement_feature_compatibility
+ 37/132 Test  #35: g1_imu_history_bounded_query ..................   Passed    1.62 sec
+        Start  37: g1_time_mapping_signs
+ 38/132 Test  #67: m02_frame_delivery ............................   Passed    1.49 sec
+        Start  97: m07_replay_scope
+ 39/132 Test  #40: g2_initialization_single_consumption ..........   Passed    1.51 sec
+        Start   4: g3_control_frame_age_binding
+ 40/132 Test  #34: g3_refinement_feature_compatibility ...........   Passed    1.50 sec
+        Start  32: g3_refinement_evidence_identity
+ 41/132 Test  #37: g1_time_mapping_signs .........................   Passed    1.50 sec
+        Start  38: g1_eligibility_epoch_and_age
+ 42/132 Test  #97: m07_replay_scope ..............................   Passed    1.51 sec
+        Start  11: g4_noise_legacy_and_calibration_gate
+ 43/132 Test   #4: g3_control_frame_age_binding ..................   Passed    1.63 sec
+        Start  94: m07_debug_record
+ 44/132 Test  #32: g3_refinement_evidence_identity ...............   Passed    1.62 sec
+        Start  92: m06_frame_loop
+ 45/132 Test  #38: g1_eligibility_epoch_and_age ..................   Passed    1.62 sec
+        Start  31: g0_geometry_definition_binding
+ 46/132 Test  #11: g4_noise_legacy_and_calibration_gate ..........   Passed    1.65 sec
+        Start  61: m00_core_isolation
+ 47/132 Test  #94: m07_debug_record ..............................   Passed    1.61 sec
+        Start  76: m04_catalog_validation
+ 48/132 Test  #92: m06_frame_loop ................................   Passed    1.73 sec
+        Start  39: g0_initialization_model_provenance
+ 49/132 Test  #31: g0_geometry_definition_binding ................   Passed    1.79 sec
+        Start  49: g2_duplicate_commit_rejected
+ 50/132 Test  #61: m00_core_isolation ............................   Passed    1.67 sec
+        Start  18: g3_periodic_search_single_inference
+ 51/132 Test  #76: m04_catalog_validation ........................   Passed    1.70 sec
+        Start   9: g4_async_frame_asset_binding
+ 52/132 Test  #39: g0_initialization_model_provenance ............   Passed    1.63 sec
+        Start 110: dec04_shoot_mode
+ 53/132 Test #110: dec04_shoot_mode ..............................   Passed    0.14 sec
+        Start  15: g4_session_split_and_manifest
+ 54/132 Test  #49: g2_duplicate_commit_rejected ..................   Passed    1.57 sec
+        Start  60: m00_core_link_check
+ 55/132 Test  #18: g3_periodic_search_single_inference ...........   Passed    1.68 sec
+        Start 109: dec04_timing
+ 56/132 Test #109: dec04_timing ..................................   Passed    0.10 sec
+        Start  41: g2_unknown_candidate_isolation
+ 57/132 Test  #41: g2_unknown_candidate_isolation ................   Passed    0.04 sec
+        Start  42: g2_one_to_one_association
+ 58/132 Test   #9: g4_async_frame_asset_binding ..................   Passed    1.58 sec
+        Start   8: g4_resolution_joint_pixels_hysteresis
+ 59/132 Test  #15: g4_session_split_and_manifest .................   Passed    1.58 sec
+        Start 112: dec04_decoder_ids
+ 60/132 Test #112: dec04_decoder_ids .............................   Passed    0.11 sec
+        Start 114: dec04_sample_budget
+ 61/132 Test #114: dec04_sample_budget ...........................   Passed    0.10 sec
+        Start 111: dec04_ros_position
+ 62/132 Test #111: dec04_ros_position ............................   Passed    0.11 sec
+        Start  36: g1_latest_frame_delivery
+ 63/132 Test  #60: m00_core_link_check ...........................   Passed    1.76 sec
+        Start 106: m06_skipped_feedback
+ 64/132 Test  #36: g1_latest_frame_delivery ......................   Passed    0.11 sec
+        Start 119: dec04_sample_clip
+ 65/132 Test #106: m06_skipped_feedback ..........................   Passed    0.11 sec
+        Start 122: dec04_control_binding
+ 66/132 Test #119: dec04_sample_clip .............................   Passed    0.11 sec
+        Start 116: dec04_prediction_control
+ 67/132 Test #122: dec04_control_binding .........................   Passed    0.10 sec
+        Start  46: g2_rejection_does_not_refresh_age
+ 68/132 Test #116: dec04_prediction_control ......................   Passed    0.11 sec
+        Start   2: g0_named_state_rotation_symmetry
+ 69/132 Test  #42: g2_one_to_one_association .....................   Passed    1.55 sec
+        Start 115: dec04_switched_target
+ 70/132 Test #115: dec04_switched_target .........................   Passed    0.11 sec
+        Start  85: m06_rotation_regime
+ 71/132 Test   #8: g4_resolution_joint_pixels_hysteresis .........   Passed    1.73 sec
+        Start  74: m03_decode_layout
+ 72/132 Test  #46: g2_rejection_does_not_refresh_age .............   Passed    1.07 sec
+        Start  20: g3_invalid_roi_fallback
+ 73/132 Test   #2: g0_named_state_rotation_symmetry ..............   Passed    1.47 sec
+        Start 117: dec04_capture_adapter
+ 74/132 Test #117: dec04_capture_adapter .........................   Passed    0.11 sec
+        Start  23: g3_known_gimbal_rotation
+ 75/132 Test  #85: m06_rotation_regime ...........................   Passed    1.64 sec
+        Start  47: g2_geometry_revision_invalidates_prior
+ 76/132 Test  #47: g2_geometry_revision_invalidates_prior ........   Passed    0.05 sec
+        Start  24: g3_snapshot_query_no_mutation
+ 77/132 Test  #74: m03_decode_layout .............................   Passed    1.71 sec
+        Start  17: g3_display_content_not_geometry
+ 78/132 Test  #20: g3_invalid_roi_fallback .......................   Passed    1.72 sec
+        Start  19: g3_miss_switch_stale_reacquire
+ 79/132 Test  #19: g3_miss_switch_stale_reacquire ................   Passed    0.04 sec
+        Start  50: g2_stale_transaction_rejected
+ 80/132 Test  #50: g2_stale_transaction_rejected .................   Passed    0.05 sec
+        Start  45: g0_prior_innovation_statistics
+ 81/132 Test  #23: g3_known_gimbal_rotation ......................   Passed    1.63 sec
+        Start   3: g3_aimer_copy_no_tracker_mutation
+ 82/132 Test  #24: g3_snapshot_query_no_mutation .................   Passed    1.71 sec
+        Start  21: g3_support_region_feature_independence
+ 83/132 Test  #21: g3_support_region_feature_independence ........   Passed    0.05 sec
+        Start  43: g2_same_class_two_vehicles
+ 84/132 Test  #43: g2_same_class_two_vehicles ....................   Passed    0.03 sec
+        Start  62: m00_registration_audit
+ 85/132 Test  #17: g3_display_content_not_geometry ...............   Passed    1.85 sec
+        Start  22: g3_unknown_geometry_full_search
+ 86/132 Test  #22: g3_unknown_geometry_full_search ...............   Passed    0.05 sec
+        Start  58: m00_yaml_schema_probe
+ 87/132 Test  #45: g0_prior_innovation_statistics ................   Passed    1.67 sec
+        Start  71: m03_transform_roundtrip
+ 88/132 Test  #71: m03_transform_roundtrip .......................   Passed    0.07 sec
+        Start  77: m04_pnp_ambiguity
+ 89/132 Test  #77: m04_pnp_ambiguity .............................   Passed    0.06 sec
+        Start  59: m00_config_loader
+ 90/132 Test   #3: g3_aimer_copy_no_tracker_mutation .............   Passed    1.78 sec
+        Start  78: m04_evidence_only
+ 91/132 Test  #78: m04_evidence_only .............................   Passed    0.06 sec
+        Start  44: g2_class_geometry_compatibility
+ 92/132 Test  #44: g2_class_geometry_compatibility ...............   Passed    0.03 sec
+        Start  69: m02_time_mapping
+ 93/132 Test  #69: m02_time_mapping ..............................   Passed    0.05 sec
+        Start  64: m01_model_enumeration
+ 94/132 Test  #64: m01_model_enumeration .........................   Passed    0.05 sec
+        Start  65: m01_snapshot
+ 95/132 Test  #65: m01_snapshot ..................................   Passed    0.05 sec
+        Start  98: m08_uncertainty_floor_and_missing_errors
+ 96/132 Test  #98: m08_uncertainty_floor_and_missing_errors ......   Passed    0.06 sec
+        Start  55: m00_contract_invariants
+ 97/132 Test  #62: m00_registration_audit ........................   Passed    1.58 sec
+        Start  72: m03_refinement_compatibility
+ 98/132 Test  #72: m03_refinement_compatibility ..................   Passed    0.05 sec
+        Start  66: m01_transaction
+ 99/132 Test  #66: m01_transaction ...............................   Passed    0.05 sec
+        Start  57: m00_config_contract
+100/132 Test  #58: m00_yaml_schema_probe .........................   Passed    1.50 sec
+        Start  73: m03_evidence_identity
+101/132 Test  #73: m03_evidence_identity .........................   Passed    0.07 sec
+        Start  63: m01_propagation
+102/132 Test  #63: m01_propagation ...............................   Passed    0.05 sec
+        Start  70: m02_eligibility
+103/132 Test  #70: m02_eligibility ...............................   Passed    0.05 sec
+        Start  99: m08_uncertainty_jacobian_reference
+104/132 Test  #99: m08_uncertainty_jacobian_reference ............   Passed    0.05 sec
+        Start  75: m04_geometry_binding
+105/132 Test  #75: m04_geometry_binding ..........................   Passed    0.05 sec
+        Start  68: m02_pose_history
+106/132 Test  #68: m02_pose_history ..............................   Passed    0.05 sec
+        Start  83: m05_rejection_no_refresh
+107/132 Test  #83: m05_rejection_no_refresh ......................   Passed    0.05 sec
+        Start  86: m06_aimer_rotation_policy
+108/132 Test  #86: m06_aimer_rotation_policy .....................   Passed    0.05 sec
+        Start  87: m06_roi_bounds
+109/132 Test  #87: m06_roi_bounds ................................   Passed    0.04 sec
+        Start  89: m06_control_age
+110/132 Test  #89: m06_control_age ...............................   Passed    0.05 sec
+        Start  90: m06_gimbal_rotation
+111/132 Test  #90: m06_gimbal_rotation ...........................   Passed    0.04 sec
+        Start  91: m06_aimer_copy
+112/132 Test  #91: m06_aimer_copy ................................   Passed    0.04 sec
+        Start  93: m06_display_content
+113/132 Test  #93: m06_display_content ...........................   Passed    0.04 sec
+        Start  84: m06_snapshot_query
+114/132 Test  #84: m06_snapshot_query ............................   Passed    0.04 sec
+        Start  95: m07_sample_budget
+115/132 Test  #59: m00_config_loader .............................   Passed    1.76 sec
+        Start  88: m06_scheduler_plan
+116/132 Test  #95: m07_sample_budget .............................   Passed    0.05 sec
+        Start  82: m05_track_frame_transaction
+117/132 Test  #88: m06_scheduler_plan ............................   Passed    0.04 sec
+        Start  51: g2_atomic_commit_single_prediction
+118/132 Test  #82: m05_track_frame_transaction ...................   Passed    0.04 sec
+        Start  53: g3_missing_support_pnp_continues
+119/132 Test  #51: g2_atomic_commit_single_prediction ............   Passed    0.04 sec
+        Start  52: g0_geometry_unknown_detection_only
+120/132 Test  #53: g3_missing_support_pnp_continues ..............   Passed    0.04 sec
+        Start 104: m10_quality_legacy_noise
+121/132 Test  #52: g0_geometry_unknown_detection_only ............   Passed    0.04 sec
+        Start 126: async_detector_compile
+122/132 Test #104: m10_quality_legacy_noise ......................   Passed    0.05 sec
+        Start  96: m07_session_split
+123/132 Test  #96: m07_session_split .............................   Passed    0.04 sec
+        Start  80: m05_association_one_to_one
+124/132 Test #126: async_detector_compile ........................   Passed    0.05 sec
+        Start  79: m05_initialization_provenance
+125/132 Test  #79: m05_initialization_provenance .................   Passed    0.03 sec
+        Start  81: m05_innovation_gating
+126/132 Test  #80: m05_association_one_to_one ....................   Passed    0.03 sec
+        Start 102: m09_async_frame_asset_binding
+127/132 Test #102: m09_async_frame_asset_binding .................   Passed    0.02 sec
+        Start 101: m09_resolution_joint_pixels
+128/132 Test  #81: m05_innovation_gating .........................   Passed    0.03 sec
+        Start  54: roi_behavior_g3_baseline_profile_regression
+129/132 Test  #54: roi_behavior_g3_baseline_profile_regression ...***Skipped   0.01 sec
+130/132 Test #101: m09_resolution_joint_pixels ...................   Passed    0.02 sec
+131/132 Test  #55: m00_contract_invariants .......................   Passed    1.39 sec
+132/132 Test  #57: m00_config_contract ...........................   Passed    1.62 sec
+
+100% tests passed, 0 tests failed out of 132
+
+Label Time Summary:
+behavior                  =  68.25 sec*proc (53 tests)
+compile                   =   0.16 sec*proc (2 tests)
+compile_only              =   0.05 sec*proc (1 test)
+completed                 =  68.24 sec*proc (52 tests)
+config                    =   3.26 sec*proc (2 tests)
+contract                  =   4.75 sec*proc (3 tests)
+core                      =   3.43 sec*proc (2 tests)
+framework                 =   0.05 sec*proc (1 test)
+g1                        =   0.11 sec*proc (1 test)
+g3                        =   0.01 sec*proc (1 test)
+integration               =   5.26 sec*proc (3 tests)
+link                      =   2.11 sec*proc (1 test)
+m00                       =  13.03 sec*proc (8 tests)
+m01                       =   0.20 sec*proc (4 tests)
+m02                       =   1.64 sec*proc (4 tests)
+m03                       =   1.90 sec*proc (4 tests)
+m04                       =   1.87 sec*proc (4 tests)
+m08                       =   0.11 sec*proc (2 tests)
+m09                       =   1.64 sec*proc (4 tests)
+m10                       =   0.05 sec*proc (1 test)
+p0_bootstrap              =   8.36 sec*proc (5 tests)
+p1_core                   =   5.61 sec*proc (16 tests)
+p1_implementation         =   1.76 sec*proc (1 test)
+p1_quality                =   0.05 sec*proc (1 test)
+p2_implementation         =   3.43 sec*proc (2 tests)
+p3_audit                  =   1.58 sec*proc (1 test)
+p4_conditional            =   4.85 sec*proc (8 tests)
+pending_implementation    =   0.01 sec*proc (1 test)
+production_entry          =   0.16 sec*proc (2 tests)
+production_path           =  17.89 sec*proc (22 tests)
+registration              =   1.58 sec*proc (1 test)
+regression                =  17.89 sec*proc (22 tests)
+yaml                      =   2.79 sec*proc (2 tests)
+
+Total Test time (real) =  30.57 sec
+
+The following tests did not run:
+	 54 - roi_behavior_g3_baseline_profile_regression (Skipped)

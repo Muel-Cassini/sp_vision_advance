@@ -1,0 +1,55 @@
+{
+  "schema_version": "round1_plan_publication_checks_v1",
+  "date": "2026-12-10",
+  "platform": "macOS ARM64",
+  "scope": "software verification and deployment plan only",
+  "dependency_install_retested": false,
+  "algorithm_files_changed_this_turn": false,
+  "frozen_fixture": {
+    "files": 254,
+    "overlay_entries": 53,
+    "snapshot_id": "f334523db462d8f2cebb110e6c5363327e486fb46561e59252295e033993c181"
+  },
+  "build": {
+    "steps": 1181,
+    "exit_code": 0,
+    "warnings_present": true
+  },
+  "ctest": {
+    "registered": 132,
+    "passed": 131,
+    "skipped": 1,
+    "failed": 0,
+    "exit_code": 0,
+    "elapsed_seconds": 30.57,
+    "skipped_names": [
+      "roi_behavior_g3_baseline_profile_regression"
+    ],
+    "log_file": "2026-12-10-ctest.log",
+    "log_sha256": "204b1529a924bd6a86f8d35d40f537f84af1ad2b0ba0d46af5c72c0c32f76f42"
+  },
+  "round7": {
+    "assertions": 176,
+    "failures": 0,
+    "included_in_ctest": true
+  },
+  "deployment_manifest": {
+    "valid_json": true,
+    "verified_weight_hashes": 4,
+    "required_limits_unset": true,
+    "status": "not_executed"
+  },
+  "protected_source_and_asset_files": 351,
+  "protected_files_changed": 0,
+  "remote_uploaded_document_preserved": true,
+  "git_diff_check_exit_code": 0,
+  "credential_pattern_hits": 0,
+  "steam_run": false,
+  "simulator_adapter_implemented": false,
+  "corrected_async_executor_implemented": false,
+  "target_i7_run": false,
+  "intel_gpu_run": false,
+  "linux_vehicle_run": false,
+  "vehicle_run": false,
+  "handoff_links": 68
+}

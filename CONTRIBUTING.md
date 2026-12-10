@@ -10,7 +10,7 @@ git switch -c feature/your-change
 
 PR 说明应写清具体问题、行为变化、触及模块、实际执行的命令/结果，以及没有执行的验证。时间映射、几何定义、Q/R、输入档位和 ROI 策略尽量一次只改变一个实验因素；记录权重、标定、拍摄场次和参数版本。
 
-共享契约是 core/frame.hpp、core/estimate.hpp、core/transaction.hpp、observation/types.hpp 与运行时接口。修改它们时同步检查调用方与编译目标；新增 .cpp 需要加入生产与离线 CMake 源列表。完整回归为 131 项注册，当前唯一明确跳过项不能改成空测试或假通过。
+共享契约是 core/frame.hpp、core/estimate.hpp、core/transaction.hpp、observation/types.hpp 与运行时接口。修改它们时同步检查调用方与编译目标；新增 .cpp 需要加入生产与离线 CMake 源列表。12 月 9 日完整回归为 132 项注册，当前唯一明确跳过项不能改成空测试或假通过。部署与仿真新增验收另见 [首轮验收表](docs/deployment/ROUND1_ACCEPTANCE.md)。
 
 保持以下语义：
 

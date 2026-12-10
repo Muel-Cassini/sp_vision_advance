@@ -11,7 +11,13 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ['README.md', 'NOTICE.md', 'CONTRIBUTING.md', 'docs/HANDOFF.md',
         'docs/ARCHITECTURE.md', 'docs/BUILD_AND_TEST.md', 'docs/RUNTIME.md',
-        'docs/NEXT_STEPS.md', 'docs/validation/2026-12-05.md']
+        'docs/NEXT_STEPS.md', 'docs/CHANGELOG.md',
+        'docs/validation/2026-12-05.md', 'docs/validation/2026-12-10.md',
+        'docs/deployment/ROUND1_LEGACY_GESTALT.md',
+        'docs/deployment/ROUND1_ACCEPTANCE.md',
+        'docs/deployment/ROUND1_HANDOFF.md',
+        'docs/analysis/2026-12-09_upstream_backlog.md',
+        'docs/analysis/2026-12-09_upstream_review_and_v4_assessment.md']
 
 
 def main():

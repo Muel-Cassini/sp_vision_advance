@@ -22,9 +22,11 @@ python3 dev/dependencies/run.py ctest --test-dir build/roi --output-on-failure -
 python3 dev/dependencies/run.py ctest --test-dir build/roi -R '^round7_regressions$' -V --output-on-failure
 ```
 
-当前中央注册 131 项：130 通过、1 跳过，round7 为 176 个断言。跳过的 roi_behavior_g3_baseline_profile_regression 缺完整锁定场次的 U/C 行为回归，不能写成全项目全部验收完成。多个 CTest ID 可以映射同一测试程序，测试数量不等于独立场景或准确率。
+12 月 9 日中央注册 132 项：131 通过、1 跳过，包含新增 async_detector_compile；round7 为 176 个断言。跳过的 roi_behavior_g3_baseline_profile_regression 缺完整锁定场次的 U/C 行为回归，不能写成全项目全部验收完成。多个 CTest ID 可以映射同一测试程序，测试数量不等于独立场景或准确率。最新发布复核见 [12 月 10 日记录](validation/2026-12-10.md)。
 
 ## Linux：算法测试与整车分开
+
+Steam 格式塔接入的 OS/同机或跨机分支、待实现的独立目标与接口验收见 [首轮部署方案](deployment/ROUND1_LEGACY_GESTALT.md)。本节的整车 sentry 命令不是格式塔启动命令。
 
 具备 C++17、CMake/Ninja、OpenCV、Eigen、fmt、spdlog、yaml-cpp、nlohmann-json 与 OpenVINO 2024.6 Runtime/开发文件后，可按自己的前缀执行：
 
