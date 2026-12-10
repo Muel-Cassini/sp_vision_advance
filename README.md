@@ -14,6 +14,7 @@
 | 时间、几何、观测及一次提交的约束 | [实际链路与接口](docs/ARCHITECTURE.md) |
 | 当前真实验证结果与未验证项 | [验证记录](docs/validation/2026-12-05.md) |
 | 开分支、提交 PR、补充实验记录 | [协作约定](CONTRIBUTING.md) |
+| 上游决策/控制层遗漏、异步推理定位与 V4 效果评估 | [分析记录](docs/analysis/2026-12-09_upstream_review_and_v4_assessment.md) |
 | 最高价值的下一步任务 | [后续验证入口](docs/NEXT_STEPS.md) |
 
 ## 本轮改了什么
